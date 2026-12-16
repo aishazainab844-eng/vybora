@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Vybora — Play. Connect. Create. Earn.",
+  "short_name": "Vybora",
+  "description": "Watch, share, play and connect on Vybora.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7fc",
+  "theme_color": "#635bdb",
+  "icons": [
+    {
+      "src": "./assets/vybora-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
