@@ -58,7 +58,8 @@
     </section>
 
     <section id="feed" class="page">
-      <div class="section-head"><h2>Community</h2><span class="muted">Everyone can post</span></div>
+      <div class="section-head"><h2>Community</h2><span class="muted">Public posts</span></div>
+      <div id="visitor-prompt" class="notice hidden">You can read public community posts without an account. Sign in only when you want to publish or interact with the community. <button class="linkbtn" onclick="showPage('profile')">Sign in / Create account →</button></div>
       <div id="composer-wrap" class="composer">
         <textarea id="post-body" maxlength="3000" placeholder="What's happening? Share something with Vybora…"></textarea>
         <div class="compose-row"><span class="muted">Text post · up to 3,000 characters</span><button id="post-submit" class="primary" onclick="createPost()">Post</button></div>
@@ -213,6 +214,7 @@
     document.getElementById('edit-username').value=currentProfile?.username||'';
     document.getElementById('edit-bio').value=currentProfile?.bio||'';
     document.getElementById('composer-wrap').classList.remove('hidden');
+    document.getElementById('visitor-prompt').classList.add('hidden');
   }
   function showSignedOut(){
     document.getElementById('auth-panel').classList.remove('hidden');
@@ -220,6 +222,7 @@
     document.getElementById('auth-open').textContent='Sign in';
     document.getElementById('user-chip').textContent='';
     document.getElementById('composer-wrap').classList.add('hidden');
+    document.getElementById('visitor-prompt').classList.remove('hidden');
   }
   async function saveProfile(event){
     event.preventDefault(); if(!currentUser)return;
