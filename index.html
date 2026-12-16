@@ -2,88 +2,273 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#635bdb">
   <meta name="description" content="Vybora — Play. Connect. Create. Earn.">
   <title>Vybora — Play. Connect. Create. Earn.</title>
   <style>
-    :root{--ink:#191a2e;--muted:#74758a;--purple:#635bdb;--blue:#3979e8;--pale:#f2f1ff;--line:#ececf3;--bg:#f8f9fd}
+    :root{--ink:#191a2e;--muted:#74758a;--purple:#635bdb;--blue:#3979e8;--pale:#f2f1ff;--line:#ececf3;--bg:#f6f7fc;--green:#16865d}
     *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-    button{font:inherit;cursor:pointer}.app{max-width:760px;margin:auto;min-height:100vh;background:#fff;box-shadow:0 0 35px #2020440b;padding-bottom:88px}
-    header{padding:18px 20px 12px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#ffffffed;backdrop-filter:blur(12px);z-index:5}
-    .brand{display:flex;align-items:center;gap:10px;font-weight:850;font-size:23px;letter-spacing:-1px}.logo{width:37px;height:37px;border-radius:13px;background:linear-gradient(135deg,#7669ed,#3686ed);display:grid;place-items:center;color:white;font-weight:900}
-    .tag{font-size:11px;color:var(--muted);margin-top:-5px}.header-actions{display:flex;gap:9px}.iconbtn{border:1px solid var(--line);background:white;border-radius:13px;width:40px;height:40px}
-    main{padding:20px}.welcome{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:4px 0 17px}.eyebrow{color:var(--purple);font-weight:750;font-size:12px;text-transform:uppercase;letter-spacing:1px}.welcome h1{font-size:25px;line-height:1.2;margin:4px 0}.welcome p{color:var(--muted);margin:5px 0 0}
-    .hero{padding:22px;border-radius:23px;color:#fff;background:linear-gradient(120deg,#6258d8,#397ee7);position:relative;overflow:hidden}.hero:after{content:"✦";position:absolute;right:22px;top:5px;font-size:100px;color:#ffffff20}.hero h2{font-size:23px;line-height:1.2;margin:0 0 8px;max-width:280px}.hero p{color:#f0efff;margin:0 0 17px;max-width:300px}.primary{border:0;border-radius:12px;background:white;color:#514ac2;font-weight:750;padding:11px 16px}
-    .section-head{display:flex;justify-content:space-between;align-items:center;margin:25px 0 12px}.section-head h2{font-size:18px;margin:0}.subtle{color:var(--muted);font-size:12px}
-    .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tile{border:1px solid var(--line);border-radius:18px;padding:15px;background:#fff;min-height:125px;text-align:left;color:var(--ink)}.tile:active{transform:scale(.985)}.emoji{font-size:25px}.tile strong{display:block;margin-top:8px;font-size:15px}.tile small{color:var(--muted)}
-    .feed-card{border:1px solid var(--line);border-radius:18px;padding:15px;margin-bottom:12px}.feed-top{display:flex;align-items:center;gap:10px}.avatar{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#efedff;color:#5c54cb;font-weight:800}.feed-card p{margin:12px 0;color:#424358}.feed-actions{display:flex;gap:16px;color:var(--muted);font-size:13px}
-    .bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(760px,100%);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:8px 5px calc(8px + env(safe-area-inset-bottom));z-index:6}.nav{border:0;background:transparent;color:#85869a;font-size:10px;padding:5px 0;display:grid;justify-items:center;gap:3px}.nav span{font-size:19px}.nav.active{color:var(--purple);font-weight:800}
-    .page{display:none}.page.active{display:block}.notice{background:#f7f6ff;border:1px solid #e9e6ff;border-radius:15px;padding:13px;color:#56518e;font-size:13px;margin-top:16px}
-    .empty{text-align:center;padding:40px 18px;color:var(--muted)}.empty b{display:block;color:var(--ink);font-size:18px;margin:8px}
-    .question{border:1px solid var(--line);border-radius:18px;padding:16px}.answer{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px;margin-top:9px}.answer:focus,.answer:hover{border-color:var(--purple);background:var(--pale)}
-    footer{text-align:center;color:#a0a0ae;font-size:11px;padding:22px}
-    @media(min-width:600px){main{padding:26px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}.tile{min-height:140px}}
+    button,input,textarea{font:inherit}button{cursor:pointer}.app{max-width:780px;margin:auto;min-height:100vh;background:#fff;box-shadow:0 0 35px #2020440b;padding-bottom:86px}
+    header{padding:13px 17px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);position:sticky;top:0;background:#ffffffed;backdrop-filter:blur(12px);z-index:5}
+    .brand{display:flex;align-items:center;gap:9px;font-weight:850;font-size:23px;letter-spacing:-1px}.logo{width:36px;height:36px;border-radius:12px;background:linear-gradient(135deg,#7669ed,#3686ed);display:grid;place-items:center;color:white;font-weight:900}.tag{font-size:10px;color:var(--muted);margin-top:-5px}
+    .header-actions{display:flex;gap:8px;align-items:center}.smallbtn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:9px 12px;color:var(--ink);font-weight:700}.smallbtn.primary{background:var(--purple);color:white;border-color:var(--purple)}
+    main{padding:17px}.page{display:none}.page.active{display:block}.welcome{display:flex;justify-content:space-between;gap:12px;align-items:center;margin:4px 0 17px}.eyebrow{color:var(--purple);font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:1px}.welcome h1{font-size:25px;line-height:1.2;margin:4px 0}.welcome p{color:var(--muted);margin:5px 0 0}
+    .hero{padding:21px;border-radius:22px;color:#fff;background:linear-gradient(120deg,#6258d8,#397ee7);position:relative;overflow:hidden}.hero:after{content:"✦";position:absolute;right:18px;top:1px;font-size:100px;color:#ffffff20}.hero h2{font-size:22px;line-height:1.2;margin:0 0 8px;max-width:290px}.hero p{color:#f0efff;margin:0 0 15px;max-width:320px}.whitebtn{border:0;border-radius:12px;background:white;color:#514ac2;font-weight:800;padding:10px 15px;position:relative;z-index:1}
+    .section-head{display:flex;justify-content:space-between;align-items:center;margin:24px 0 11px}.section-head h2{font-size:18px;margin:0}.muted{color:var(--muted);font-size:12px}
+    .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:17px;padding:14px;background:#fff;min-height:112px;text-align:left;color:var(--ink)}.emoji{font-size:24px}.tile strong{display:block;margin-top:7px}.tile small{color:var(--muted)}
+    .joker{background:linear-gradient(120deg,#151a3d,#373d79);color:#fff;border-radius:18px;padding:16px;display:flex;justify-content:space-between;gap:12px;align-items:center}.joker p{margin:4px 0 0;color:#d9dcff;font-size:12px}.joker .mark{font-size:29px}
+    .composer,.post,.panel,.question{border:1px solid var(--line);border-radius:17px;padding:14px;background:#fff}.composer textarea{width:100%;border:0;outline:0;resize:vertical;min-height:72px;font:inherit}.compose-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}.primary{border:0;border-radius:11px;background:var(--purple);color:#fff;font-weight:800;padding:10px 15px}.primary:disabled{opacity:.55;cursor:not-allowed}
+    .post{margin-top:11px}.post-head{display:flex;align-items:center;gap:9px}.avatar{width:37px;height:37px;flex:none;border-radius:50%;display:grid;place-items:center;background:#efedff;color:#5c54cb;font-weight:850}.post-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;color:#34354b}.post-foot{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.delete{border:0;background:transparent;color:#a04c61;font-size:12px}
+    .empty{text-align:center;padding:32px 15px;color:var(--muted)}.empty b{display:block;color:var(--ink);font-size:17px;margin:8px}.notice{background:#f7f6ff;border:1px solid #e9e6ff;border-radius:14px;padding:12px;color:#56518e;font-size:12px;margin-top:14px}
+    .question{padding:16px}.answer{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px;margin-top:8px}.answer:focus,.answer:hover{border-color:var(--purple);background:var(--pale)}
+    .field{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;margin:5px 0 12px;outline-color:var(--purple)}label{display:block;font-size:13px;font-weight:700;margin-top:7px}.formrow{display:flex;gap:9px}.formrow>*{flex:1}.linkbtn{border:0;background:transparent;color:var(--purple);font-weight:750;padding:8px 0}.status{font-size:13px;color:var(--green);min-height:20px;margin:7px 0}.danger{color:#b64c5c}
+    .bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(780px,100%);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom));z-index:6}.nav{border:0;background:transparent;color:#85869a;font-size:10px;padding:4px 0;display:grid;justify-items:center;gap:2px}.nav span{font-size:19px}.nav.active{color:var(--purple);font-weight:850}
+    footer{text-align:center;color:#a0a0ae;font-size:11px;padding:20px}.hidden{display:none!important}
+    @media(min-width:600px){main{padding:25px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
   </style>
 </head>
 <body>
 <div class="app">
   <header>
     <div><div class="brand"><div class="logo">V</div>vybora</div><div class="tag">Play. Connect. Create. Earn.</div></div>
-    <div class="header-actions"><button class="iconbtn" aria-label="Notifications" onclick="alert('Notifications will be available when accounts are connected.')">♧</button><button class="iconbtn" aria-label="Profile" onclick="showPage('profile')">☺</button></div>
+    <div class="header-actions"><span id="user-chip" class="muted"></span><button id="auth-open" class="smallbtn primary" onclick="showPage('profile')">Sign in</button></div>
   </header>
   <main>
     <section id="home" class="page active">
       <div class="welcome"><div><div class="eyebrow">YOUR DAILY SPOT</div><h1>Good things happen here.</h1><p>Find something fun to do today.</p></div></div>
-      <div class="hero"><h2>Your next favourite moment starts here.</h2><p>Play games, meet communities and discover creators on Vybora.</p><button class="primary" onclick="showPage('play')">Explore Vybora →</button></div>
-      <div class="section-head"><h2>Explore</h2><span class="subtle">A little of everything</span></div>
+      <div class="hero"><h2>Your next favourite moment starts here.</h2><p>Watch videos, share your ideas, play games and find your people.</p><button class="whitebtn" onclick="showPage('watch')">Explore Vybora →</button></div>
+      <div class="section-head"><h2>Explore Vybora</h2><span class="muted">A little of everything</span></div>
       <div class="tiles">
         <button class="tile" onclick="showPage('watch')"><span class="emoji">🎬</span><strong>Watch</strong><small>Videos & creators</small></button>
         <button class="tile" onclick="showPage('play')"><span class="emoji">🧩</span><strong>Play</strong><small>Quizzes & puzzles</small></button>
         <button class="tile" onclick="showPage('clubs')"><span class="emoji">💬</span><strong>Clubs</strong><small>Find your people</small></button>
-        <button class="tile" onclick="showPage('discover')"><span class="emoji">✨</span><strong>Discover</strong><small>What's happening</small></button>
+        <button class="tile" onclick="showPage('discover')"><span class="emoji">✨</span><strong>Discover</strong><small>Find something new</small></button>
       </div>
-      <div class="section-head"><h2>Community preview</h2><span class="subtle">Sample content</span></div>
-      <article class="feed-card"><div class="feed-top"><div class="avatar">V</div><div><b>Vybora Community</b><div class="subtle">Welcome space · Sample post</div></div></div><p>Welcome to Vybora! What kind of content would you love to see here?</p><div class="feed-actions"><span>♡ Like</span><span>◯ Comment</span><span>↗ Share</span></div></article>
-      <div class="notice">This is an early preview. Sign-up, posting, real videos and cash rewards are not active yet.</div>
+      <div class="section-head"><h2>Official partner channel</h2><span class="muted">Permanent feature</span></div>
+      <div class="joker"><div><b>🛍️ Joker Market TV</b><p>Official shopping videos and product showcases.</p><button class="whitebtn" style="margin-top:11px" onclick="showPage('joker-tv')">Visit channel →</button></div><div class="mark">▶</div></div>
+      <div class="section-head"><h2>Community feed</h2><button class="linkbtn" onclick="showPage('feed')">See all</button></div>
+      <div id="home-feed"><div class="empty">Loading community posts…</div></div>
+      <div class="notice">Vybora is in early build. Text posting and account access are being connected first. Video uploads, comments, rewards and payouts are not active yet.</div>
     </section>
-    <section id="watch" class="page"><div class="section-head"><h2>Vybora Watch</h2><span class="subtle">Videos & creators</span></div><div class="empty">▶️<b>Your video feed is coming next.</b>We're preparing a lightweight way to discover creator videos without making the app expensive to use.</div></section>
-    <section id="play" class="page"><div class="section-head"><h2>Vybora Play</h2><span class="subtle">Quick brain break</span></div><div class="question"><div class="eyebrow">SAMPLE QUIZ</div><h3>Which planet is known as the Red Planet?</h3><button class="answer" onclick="checkAnswer(this,false)">A. Venus</button><button class="answer" onclick="checkAnswer(this,true)">B. Mars</button><button class="answer" onclick="checkAnswer(this,false)">C. Jupiter</button><p id="quiz-result" class="subtle" aria-live="polite">Choose an answer to try the sample quiz.</p></div><div class="notice">Sample game only. Scores and rewards are not saved or paid yet.</div></section>
-    <section id="clubs" class="page"><div class="section-head"><h2>Vybora Clubs</h2></div><div class="tiles"><div class="tile"><span class="emoji">⚽</span><strong>Football</strong><small>Talk matches & teams</small></div><div class="tile"><span class="emoji">🎵</span><strong>Music</strong><small>Share what you listen to</small></div><div class="tile"><span class="emoji">👟</span><strong>Fashion</strong><small>Style and trends</small></div><div class="tile"><span class="emoji">💻</span><strong>Technology</strong><small>Ideas and discoveries</small></div></div><div class="notice">Clubs are previews. Joining and posting will be enabled after accounts are built.</div></section>
-    <section id="discover" class="page"><div class="section-head"><h2>Discover</h2></div><div class="empty">✨<b>Something interesting is on the way.</b>Discover creators, challenges and communities in one place.</div></section>
-    <section id="profile" class="page"><div class="section-head"><h2>Your profile</h2></div><div class="empty">☺<b>Your Vybora profile starts here.</b>Account creation is not connected yet. We'll add secure sign-up before collecting personal details.</div></section>
+
+    <section id="feed" class="page">
+      <div class="section-head"><h2>Community</h2><span class="muted">Everyone can post</span></div>
+      <div id="composer-wrap" class="composer">
+        <textarea id="post-body" maxlength="3000" placeholder="What's happening? Share something with Vybora…"></textarea>
+        <div class="compose-row"><span class="muted">Text post · up to 3,000 characters</span><button id="post-submit" class="primary" onclick="createPost()">Post</button></div>
+        <div id="post-status" class="status" aria-live="polite"></div>
+      </div>
+      <div id="feed-list"><div class="empty">Loading posts…</div></div>
+    </section>
+
+    <section id="watch" class="page">
+      <div class="section-head"><h2>Vybora Watch</h2><span class="muted">Video discovery</span></div>
+      <div class="empty">▶️<b>Your video feed is next.</b>We are preparing phone-gallery uploads, vertical swipe videos and creator profiles. Video hosting needs size limits so the app stays affordable and fast.</div>
+      <div class="notice">Everybody will be able to share content. Video publishing will be enabled after secure upload rules and moderation tools are ready.</div>
+    </section>
+
+    <section id="joker-tv" class="page">
+      <div class="joker"><div><div class="eyebrow" style="color:#c9caff">FOUNDING BUSINESS PARTNER</div><h2 style="margin:5px 0">Joker Market TV</h2><p>Official Joker Market channel on Vybora.</p></div><div class="mark">▶</div></div>
+      <div class="empty">🛍️<b>Joker Market TV is reserved.</b>Official product videos, offers and announcements will appear here when the channel is connected.</div>
+      <div class="notice">Joker Market and Vybora remain separate businesses with separate databases, accounts and finances.</div>
+    </section>
+
+    <section id="play" class="page">
+      <div class="section-head"><h2>Vybora Play</h2><span class="muted">Quick brain break</span></div>
+      <div class="question"><div class="eyebrow">SAMPLE QUIZ</div><h3>Which planet is known as the Red Planet?</h3><button class="answer" onclick="checkAnswer(this,false)">A. Venus</button><button class="answer" onclick="checkAnswer(this,true)">B. Mars</button><button class="answer" onclick="checkAnswer(this,false)">C. Jupiter</button><p id="quiz-result" class="muted" aria-live="polite">Choose an answer to try the sample quiz.</p></div>
+      <div class="notice">This is a sample quiz. Scores and cash rewards are not saved or paid yet.</div>
+    </section>
+
+    <section id="clubs" class="page"><div class="section-head"><h2>Vybora Clubs</h2></div><div class="tiles"><div class="tile"><span class="emoji">⚽</span><strong>Football</strong><small>Talk matches & teams</small></div><div class="tile"><span class="emoji">🎵</span><strong>Music</strong><small>Share what you listen to</small></div><div class="tile"><span class="emoji">👟</span><strong>Fashion</strong><small>Style and trends</small></div><div class="tile"><span class="emoji">💻</span><strong>Technology</strong><small>Ideas and discoveries</small></div></div><div class="notice">Club joining, member posts and moderation tools are planned for the next build stage.</div></section>
+
+    <section id="discover" class="page"><div class="section-head"><h2>Discover</h2></div><div class="empty">✨<b>Discover creators and communities.</b>Search and recommendations will be added after the first social features are tested.</div></section>
+
+    <section id="profile" class="page">
+      <div class="section-head"><h2>Your Vybora account</h2><span class="muted">Secure sign-in</span></div>
+      <div id="auth-panel" class="panel">
+        <div class="formrow"><button id="mode-signin" class="primary" onclick="setAuthMode('signin')">Sign in</button><button id="mode-signup" class="smallbtn" onclick="setAuthMode('signup')">Create account</button></div>
+        <p class="muted">Use your email address. Your email is for account access and is not displayed on your public profile.</p>
+        <form id="auth-form" onsubmit="submitAuth(event)">
+          <label for="auth-email">Email address</label><input class="field" id="auth-email" type="email" autocomplete="email" required maxlength="254" placeholder="you@example.com">
+          <label for="auth-password">Password</label><input class="field" id="auth-password" type="password" autocomplete="current-password" required minlength="8" maxlength="72" placeholder="At least 8 characters">
+          <div id="signup-fields" class="hidden"><label for="display-name">Display name</label><input class="field" id="display-name" maxlength="40" placeholder="What people will call you"><label for="username">Username</label><input class="field" id="username" maxlength="24" placeholder="yourname (letters, numbers, _)"></div>
+          <button id="auth-submit" class="primary" type="submit" style="width:100%">Sign in</button>
+          <div id="auth-status" class="status" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+      <div id="profile-panel" class="panel hidden">
+        <div class="post-head"><div id="profile-avatar" class="avatar">V</div><div><b id="profile-name">Your profile</b><div id="profile-handle" class="muted"></div></div></div>
+        <form id="profile-form" onsubmit="saveProfile(event)">
+          <label for="edit-name">Display name</label><input id="edit-name" class="field" maxlength="40" required>
+          <label for="edit-username">Username</label><input id="edit-username" class="field" maxlength="24" required>
+          <label for="edit-bio">Bio</label><textarea id="edit-bio" class="field" maxlength="160" rows="3" placeholder="Tell people a little about yourself"></textarea>
+          <button class="primary" type="submit">Save profile</button><div id="profile-status" class="status"></div>
+        </form>
+        <button class="smallbtn" onclick="signOut()">Sign out</button>
+      </div>
+    </section>
   </main>
-  <footer>Vybora · An independent platform · Early preview</footer>
+  <footer>Vybora · Play. Connect. Create. Earn.</footer>
   <nav class="bottom" aria-label="Main navigation">
     <button class="nav active" data-page="home" onclick="showPage('home')"><span>⌂</span>Home</button>
     <button class="nav" data-page="watch" onclick="showPage('watch')"><span>▶</span>Watch</button>
     <button class="nav" data-page="play" onclick="showPage('play')"><span>🧩</span>Play</button>
     <button class="nav" data-page="clubs" onclick="showPage('clubs')"><span>◎</span>Clubs</button>
-    <button class="nav" data-page="discover" onclick="showPage('discover')"><span>⌕</span>Discover</button>
+    <button class="nav" data-page="profile" onclick="showPage('profile')"><span>☺</span>Profile</button>
   </nav>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js"></script>
 <script>
-  // Vybora uses its own Supabase project. This publishable key is safe for browser use;
-  // never put a Supabase secret/service-role key in this file.
   const VYBORA_SUPABASE_URL = "https://updzjpdmrpddoxoxaqso.supabase.co";
   const VYBORA_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdlI2d8HZXgQyPal7Jemgw_DHfmalAT";
-  window.vyboraSupabase = window.supabase.createClient(
-    VYBORA_SUPABASE_URL,
-    VYBORA_SUPABASE_PUBLISHABLE_KEY
-  );
-</script>
-<script>
+  const db = window.supabase.createClient(VYBORA_SUPABASE_URL, VYBORA_SUPABASE_PUBLISHABLE_KEY);
+  let currentUser = null, currentProfile = null, authMode = 'signin';
+
   function showPage(id){
     document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
     document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
     window.scrollTo({top:0,behavior:'smooth'});
+    if(id==='feed') loadPosts('feed-list');
+  }
+  function setAuthMode(mode){
+    authMode=mode;
+    document.getElementById('signup-fields').classList.toggle('hidden',mode!=='signup');
+    document.getElementById('mode-signin').className=mode==='signin'?'primary':'smallbtn';
+    document.getElementById('mode-signup').className=mode==='signup'?'primary':'smallbtn';
+    document.getElementById('auth-submit').textContent=mode==='signin'?'Sign in':'Create account';
+    document.getElementById('auth-password').autocomplete=mode==='signin'?'current-password':'new-password';
+    document.getElementById('auth-status').textContent='';
+  }
+  function escapeHtml(value){
+    return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+  function timeLabel(value){
+    const date=new Date(value); return Number.isNaN(date.getTime())?'':date.toLocaleString();
+  }
+  async function submitAuth(event){
+    event.preventDefault();
+    const status=document.getElementById('auth-status'), button=document.getElementById('auth-submit');
+    const email=document.getElementById('auth-email').value.trim(), password=document.getElementById('auth-password').value;
+    status.className='status'; status.textContent='Please wait…'; button.disabled=true;
+    try{
+      if(authMode==='signup'){
+        const displayName=document.getElementById('display-name').value.trim();
+        const username=document.getElementById('username').value.trim().toLowerCase();
+        if(displayName.length<2) throw new Error('Please enter a display name.');
+        if(!/^[a-z0-9_]{3,24}$/.test(username)) throw new Error('Username must be 3–24 characters: letters, numbers or _.');
+        const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:displayName,username}}});
+        if(error) throw error;
+        if(data.session){await ensureProfile(data.user,displayName,username);status.textContent='Account created. Welcome to Vybora!';}
+        else{status.textContent='Account request received. Check your email to confirm, then sign in.';}
+      }else{
+        const {data,error}=await db.auth.signInWithPassword({email,password});
+        if(error) throw error;
+        await ensureProfile(data.user);
+        status.textContent='You are signed in.';
+      }
+    }catch(error){status.className='status danger';status.textContent=error.message||'Could not complete sign-in.';}
+    finally{button.disabled=false;}
+  }
+  async function ensureProfile(user,displayName='',username=''){
+    if(!user)return;
+    const {data:existing,error:readError}=await db.from('vybora_profiles').select('id,username,display_name,bio,avatar_url').eq('id',user.id).maybeSingle();
+    if(readError) throw readError;
+    if(existing){currentProfile=existing;return;}
+    const meta=user.user_metadata||{};
+    const name=displayName||meta.display_name||'Vybora member';
+    const handle=username||meta.username||('member_'+user.id.slice(0,8));
+    const {data,error}=await db.from('vybora_profiles').insert({id:user.id,display_name:name,username:handle,bio:''}).select('id,username,display_name,bio,avatar_url').single();
+    if(error) throw error;
+    currentProfile=data;
+  }
+  async function refreshSession(){
+    try{
+      const {data,error}=await db.auth.getSession(); if(error) throw error;
+      currentUser=data.session?.user||null;
+      if(currentUser){await ensureProfile(currentUser);showSignedIn();}
+      else showSignedOut();
+      await loadPosts('home-feed');
+    }catch(error){console.warn('Vybora session:',error.message);}
+  }
+  function showSignedIn(){
+    document.getElementById('auth-panel').classList.add('hidden');
+    document.getElementById('profile-panel').classList.remove('hidden');
+    document.getElementById('auth-open').textContent='Profile';
+    document.getElementById('user-chip').textContent=currentProfile?.username?'@'+currentProfile.username:'';
+    document.getElementById('profile-name').textContent=currentProfile?.display_name||'Vybora member';
+    document.getElementById('profile-handle').textContent=currentProfile?.username?'@'+currentProfile.username:currentUser?.email||'';
+    document.getElementById('profile-avatar').textContent=(currentProfile?.display_name||'V').slice(0,1).toUpperCase();
+    document.getElementById('edit-name').value=currentProfile?.display_name||'';
+    document.getElementById('edit-username').value=currentProfile?.username||'';
+    document.getElementById('edit-bio').value=currentProfile?.bio||'';
+    document.getElementById('composer-wrap').classList.remove('hidden');
+  }
+  function showSignedOut(){
+    document.getElementById('auth-panel').classList.remove('hidden');
+    document.getElementById('profile-panel').classList.add('hidden');
+    document.getElementById('auth-open').textContent='Sign in';
+    document.getElementById('user-chip').textContent='';
+    document.getElementById('composer-wrap').classList.add('hidden');
+  }
+  async function saveProfile(event){
+    event.preventDefault(); if(!currentUser)return;
+    const status=document.getElementById('profile-status');
+    const display_name=document.getElementById('edit-name').value.trim();
+    const username=document.getElementById('edit-username').value.trim().toLowerCase();
+    const bio=document.getElementById('edit-bio').value.trim();
+    if(!/^[a-z0-9_]{3,24}$/.test(username)){status.textContent='Username must be 3–24 characters: letters, numbers or _.';return;}
+    status.textContent='Saving…';
+    const {data,error}=await db.from('vybora_profiles').update({display_name,username,bio}).eq('id',currentUser.id).select('id,username,display_name,bio,avatar_url').single();
+    if(error){status.className='status danger';status.textContent=error.message;return;}
+    currentProfile=data;showSignedIn();status.textContent='Profile saved.';
+  }
+  async function createPost(){
+    if(!currentUser){showPage('profile');document.getElementById('auth-status').textContent='Sign in to publish a post.';return;}
+    const body=document.getElementById('post-body').value.trim(), status=document.getElementById('post-status'), button=document.getElementById('post-submit');
+    if(!body){status.textContent='Write something before posting.';return;}
+    button.disabled=true;status.textContent='Publishing…';
+    const {error}=await db.from('vybora_posts').insert({user_id:currentUser.id,body,visibility:'public'});
+    button.disabled=false;
+    if(error){status.className='status danger';status.textContent=error.message;return;}
+    document.getElementById('post-body').value='';status.textContent='Your post is live.';
+    await loadPosts('feed-list');await loadPosts('home-feed');
+  }
+  async function loadPosts(targetId){
+    const target=document.getElementById(targetId); if(!target)return;
+    const {data:posts,error}=await db.from('vybora_posts').select('id,user_id,body,created_at').eq('visibility','public').order('created_at',{ascending:false}).limit(20);
+    if(error){target.innerHTML='<div class="empty">Posts could not load right now. Please try again later.</div>';return;}
+    if(!posts?.length){target.innerHTML='<div class="empty">🌱<b>Your community starts here.</b>Be one of the first people to share a post on Vybora.</div>';return;}
+    const ids=[...new Set(posts.map(p=>p.user_id))];
+    const {data:profiles}=await db.from('vybora_profiles').select('id,username,display_name').in('id',ids);
+    const map=new Map((profiles||[]).map(p=>[p.id,p]));
+    target.innerHTML=posts.map(post=>{
+      const profile=map.get(post.user_id)||{}, name=profile.display_name||'Vybora member', handle=profile.username?'@'+profile.username:'';
+      const own=currentUser?.id===post.user_id;
+      return '<article class="post"><div class="post-head"><div class="avatar">'+escapeHtml(name.slice(0,1).toUpperCase())+'</div><div><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div></div><div class="post-body">'+escapeHtml(post.body)+'</div><div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\''+post.id+'\')">Delete</button>':'')+'</div></article>';
+    }).join('');
+  }
+  async function deletePost(id){
+    if(!currentUser||!confirm('Delete this post?'))return;
+    const {error}=await db.from('vybora_posts').delete().eq('id',id);
+    if(error){alert(error.message);return;}
+    await loadPosts('feed-list');await loadPosts('home-feed');
+  }
+  async function signOut(){
+    const {error}=await db.auth.signOut();if(error){alert(error.message);return;}
+    currentUser=null;currentProfile=null;showSignedOut();showPage('home');await loadPosts('home-feed');
   }
   function checkAnswer(button,correct){
     document.querySelectorAll('.answer').forEach(b=>b.style.borderColor='');
     button.style.borderColor=correct?'#269b68':'#d66b6b';
     document.getElementById('quiz-result').textContent=correct?'Correct! Mars is known as the Red Planet.':'Not quite. Try again!';
   }
+  db.auth.onAuthStateChange((event,session)=>{
+    currentUser=session?.user||null;
+    if(currentUser){setTimeout(async()=>{try{await ensureProfile(currentUser);showSignedIn();}catch(error){console.warn(error.message);}},0);}
+    else showSignedOut();
+  });
+  refreshSession();
 </script>
 </body>
 </html>
