@@ -163,7 +163,7 @@
         const username=document.getElementById('username').value.trim().toLowerCase();
         if(displayName.length<2) throw new Error('Please enter a display name.');
         if(!/^[a-z0-9_]{3,24}$/.test(username)) throw new Error('Username must be 3–24 characters: letters, numbers or _.');
-        const {data,error}=await db.auth.signUp({email,password,options:{data:{display_name:displayName,username}}});
+        const {data,error}=await db.auth.signUp({email,password,options:{emailRedirectTo:"https://aishazainab844-eng.github.io/vybora/",data:{display_name:displayName,username}}});
         if(error) throw error;
         if(data.session){await ensureProfile(data.user,displayName,username);status.textContent='Account created. Welcome to Vybora!';}
         else{status.textContent='Account request received. Check your email to confirm, then sign in.';}
