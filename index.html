@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#635bdb">
   <meta name="description" content="Vybora — Play. Connect. Create. Earn.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/vybora-icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/vybora-icon.svg">
   <title>Vybora — Play. Connect. Create. Earn.</title>
   <style>
     :root{--ink:#191a2e;--muted:#74758a;--purple:#635bdb;--blue:#3979e8;--pale:#f2f1ff;--line:#ececf3;--bg:#f6f7fc;--green:#16865d}
@@ -274,6 +279,11 @@
     else showSignedOut();
   });
   refreshSession();
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Vybora offline support:', error));
+    });
+  }
 </script>
 </body>
 </html>
