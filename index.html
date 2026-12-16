@@ -179,7 +179,12 @@
     const name=displayName||meta.display_name||'Vybora member';
     const handle=username||meta.username||('member_'+user.id.slice(0,8));
     const {data,error}=await db.from('vybora_profiles').insert({id:user.id,display_name:name,username:handle,bio:''}).select('id,username,display_name,bio,avatar_url').single();
-    if(error) throw error;
+    if(error){
+      // A sign-up event and the initial session check can run together; recover safely if the other created the row first.
+      const {data:created,error:retryError}=await db.from('vybora_profiles').select('id,username,display_name,bio,avatar_url').eq('id',user.id).maybeSingle();
+      if(retryError||!created) throw error;
+      currentProfile=created;return;
+    }
     currentProfile=data;
   }
   async function refreshSession(){
