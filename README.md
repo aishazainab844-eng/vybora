@@ -43,3 +43,7 @@ Vybora is an independent, mobile-first social and entertainment platform. It is 
 - Build a lightweight MVP before expensive video hosting or cash-out features.
 
 This repository is an early working build, not yet a public launch. Test authentication and posting before inviting users.
+
+## Android install support
+
+The site now includes a web app manifest, app icon and a service worker for caching the basic app shell. Once GitHub Pages (or another HTTPS host) serves the repository, Android Chrome can offer **Install app** or **Add to Home screen**. Offline caching only covers the app shell; account sign-in and live posts still need an internet connection.
