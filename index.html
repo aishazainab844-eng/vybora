@@ -59,7 +59,8 @@
     footer{color:#777988}
     .whitebtn{background:#f4f1ff;color:#44358f}
     ::placeholder{color:#858797}
-    .post-image{display:block;width:100%;max-height:520px;object-fit:contain;background:#10121a;border-radius:14px;margin:10px 0}.image-preview{max-width:100%;max-height:240px;border-radius:12px;display:block;margin:8px 0}.remove-image{border:0;background:transparent;color:#c7c4ff;padding:5px 0;font-size:12px}
+    .post-image{display:block;width:100%;max-height:520px;object-fit:contain;background:#10121a;border-radius:14px;margin:10px 0}
+    .data-saver{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;margin:12px 0;background:#fafaff}.switch{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800}.switch input{width:19px;height:19px;accent-color:var(--purple)}.image-preview{max-width:100%;max-height:240px;border-radius:12px;display:block;margin:8px 0}.remove-image{border:0;background:transparent;color:#c7c4ff;padding:5px 0;font-size:12px}
     .story-viewer{position:fixed;inset:0;z-index:20;background:#050509f5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;color:#fff}.story-viewer.hidden{display:none}.story-progress{height:3px;background:#ffffff55;width:min(420px,100%);margin:0 auto 14px}.story-progress span{display:block;height:100%;width:100%;background:#fff}.story-owner{width:min(420px,100%);font-weight:800;margin-bottom:12px}.story-viewer img{max-width:min(420px,100%);max-height:70vh;object-fit:contain;border-radius:12px}.story-caption{width:min(420px,100%);padding:12px 2px;text-align:center}.story-close{position:absolute;top:22px;right:22px;border:0;background:#ffffff22;color:#fff;border-radius:50%;width:38px;height:38px}.story-view-actions{display:flex;gap:12px;margin-top:12px}
   </style>
 </head>
@@ -114,6 +115,7 @@
     <section id="watch" class="page">
       <div class="section-head"><h2>Watch</h2><span class="muted">Videos for you</span></div>
       <div class="watch-tabs"><button class="selected">For you</button><button>Following</button><button>Trending</button><button>Live</button></div>
+      <div class="data-saver"><div><b>Data Saver</b><div class="muted">Use less mobile data. Videos will not autoplay.</div></div><label class="switch"><input id="data-saver-toggle" type="checkbox" onchange="setDataSaver(this.checked)"><span>On</span></label></div>
       <div class="video-preview"><div class="video-label">VYBORA WATCH · PREVIEW</div><div class="video-copy"><h3>Your next favourite creator could be here.</h3><p>A vertical video feed is being prepared for Vybora creators.</p></div><div class="video-side"><span>♡ Like</span><span>◌ Comment</span><span>↗ Share</span></div></div>
       <div class="notice">This is the Watch design preview. Real video playback, swipe navigation, uploads and creator recommendations will be connected after video storage and safety controls are ready.</div>
       <div class="section-head"><h2>Creator videos</h2><span class="muted">Coming soon</span></div>
@@ -189,7 +191,16 @@
   const VYBORA_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdlI2d8HZXgQyPal7Jemgw_DHfmalAT";
   const db = window.supabase.createClient(VYBORA_SUPABASE_URL, VYBORA_SUPABASE_PUBLISHABLE_KEY);
   let currentUser = null, currentProfile = null, authMode = 'signin', selectedPostImage = null, postImagePreviewUrl = null, activeStories = [], activeStoryIndex = 0;
+  let dataSaver = localStorage.getItem('vybora-data-saver') !== 'off';
 
+  function setDataSaver(enabled){
+    dataSaver=!!enabled;localStorage.setItem('vybora-data-saver',dataSaver?'on':'off');
+    document.querySelectorAll('video').forEach(video=>{video.autoplay=!dataSaver;if(dataSaver){video.pause();video.preload='none';}else{video.preload='metadata';}});
+  }
+  function applyDataSaver(){
+    const toggle=document.getElementById('data-saver-toggle');if(toggle)toggle.checked=dataSaver;
+    document.querySelectorAll('video').forEach(video=>{video.autoplay=!dataSaver;video.preload=dataSaver?'none':'metadata';if(dataSaver)video.pause();});
+  }
   function filterExplore(value){
     const out=document.getElementById('discover-results');
     if(out) out.textContent=value.trim()?'Search will be available when creator and topic indexing is connected.':'Search creators, topics and communities.';
@@ -199,6 +210,7 @@
     document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
     window.scrollTo({top:0,behavior:'smooth'});
     if(id==='feed') loadPosts('feed-list');
+    if(id==='watch') applyDataSaver();
   }
   function setAuthMode(mode){
     authMode=mode;
@@ -410,7 +422,7 @@
       const own=currentUser?.id===post.user_id, liked=likeRows.some(x=>x.post_id===post.id&&x.user_id===currentUser?.id);
       const likeCount=likeRows.filter(x=>x.post_id===post.id).length, commentCount=commentRows.filter(x=>x.post_id===post.id).length;
       const followButton=currentUser&&!own?'<button class="action-btn '+(followed.has(post.user_id)?'active':'')+'" onclick="toggleFollow(\''+post.user_id+'\',this)">'+(followed.has(post.user_id)?'Following':'Follow')+'</button>':'';
-      return '<article class="post"><div class="post-head"><div class="avatar">'+escapeHtml(name.slice(0,1).toUpperCase())+'</div><div style="flex:1"><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div>'+followButton+'</div><div class="post-body">'+escapeHtml(post.body)+'</div>'+(post.image_url?'<img class="post-image" src="'+escapeHtml(post.image_url)+'" alt="Photo shared on Vybora" loading="lazy">':'')+'<div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\''+post.id+'\')">Delete</button>':'')+'</div><div class="post-actions"><button class="action-btn '+(liked?'active':'')+'" onclick="toggleLike(\''+post.id+'\',this)">'+(liked?'♥ Liked':'♡ Like')+' · '+likeCount+'</button><button class="action-btn" onclick="toggleComments(\''+post.id+'\')">Comments · '+commentCount+'</button></div><div id="comments-'+post.id+'" class="comment-box hidden"><div id="comment-list-'+post.id+'"></div>'+(currentUser?'<form class="comment-form" onsubmit="addComment(event,\''+post.id+'\')"><input id="comment-input-'+post.id+'" maxlength="1000" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form>':'<button class="linkbtn" onclick="showPage(\'profile\')">Sign in to comment</button>')+'</div></article>';
+      return '<article class="post"><div class="post-head"><div class="avatar">'+escapeHtml(name.slice(0,1).toUpperCase())+'</div><div style="flex:1"><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div>'+followButton+'</div><div class="post-body">'+escapeHtml(post.body)+'</div>'+(post.image_url?'<img class="post-image" src="'+escapeHtml(post.image_url)+'" alt="Photo shared on Vybora" loading="lazy" decoding="async">':'')+'<div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\''+post.id+'\')">Delete</button>':'')+'</div><div class="post-actions"><button class="action-btn '+(liked?'active':'')+'" onclick="toggleLike(\''+post.id+'\',this)">'+(liked?'♥ Liked':'♡ Like')+' · '+likeCount+'</button><button class="action-btn" onclick="toggleComments(\''+post.id+'\')">Comments · '+commentCount+'</button></div><div id="comments-'+post.id+'" class="comment-box hidden"><div id="comment-list-'+post.id+'"></div>'+(currentUser?'<form class="comment-form" onsubmit="addComment(event,\''+post.id+'\')"><input id="comment-input-'+post.id+'" maxlength="1000" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form>':'<button class="linkbtn" onclick="showPage(\'profile\')">Sign in to comment</button>')+'</div></article>';
     }).join('');
   }
   async function toggleLike(postId,button){
@@ -467,6 +479,7 @@
   });
   refreshSession();
   loadStories();
+  applyDataSaver();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Vybora offline support:', error));
