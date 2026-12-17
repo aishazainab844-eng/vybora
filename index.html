@@ -61,6 +61,7 @@
     ::placeholder{color:#858797}
     .post-image{display:block;width:100%;max-height:520px;object-fit:contain;background:#10121a;border-radius:14px;margin:10px 0}
     .data-saver{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;margin:12px 0;background:#fafaff}.switch{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800}.switch input{width:19px;height:19px;accent-color:var(--purple)}.image-preview{max-width:100%;max-height:240px;border-radius:12px;display:block;margin:8px 0}.remove-image{border:0;background:transparent;color:#c7c4ff;padding:5px 0;font-size:12px}
+    .profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0;padding:13px 6px;border:1px solid var(--line);border-radius:14px;text-align:center}.profile-stats b,.profile-stats span{display:block}.profile-stats b{font-size:18px}.profile-stats span{font-size:11px;color:var(--muted)}#profile-avatar{overflow:hidden}#profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
     .story-viewer{position:fixed;inset:0;z-index:20;background:#050509f5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;color:#fff}.story-viewer.hidden{display:none}.story-progress{height:3px;background:#ffffff55;width:min(420px,100%);margin:0 auto 14px}.story-progress span{display:block;height:100%;width:100%;background:#fff}.story-owner{width:min(420px,100%);font-weight:800;margin-bottom:12px}.story-viewer img{max-width:min(420px,100%);max-height:70vh;object-fit:contain;border-radius:12px}.story-caption{width:min(420px,100%);padding:12px 2px;text-align:center}.story-close{position:absolute;top:22px;right:22px;border:0;background:#ffffff22;color:#fff;border-radius:50%;width:38px;height:38px}.story-view-actions{display:flex;gap:12px;margin-top:12px}
   </style>
 </head>
@@ -165,7 +166,9 @@
         </form>
       </div>
       <div id="profile-panel" class="panel hidden">
-        <div class="post-head"><div id="profile-avatar" class="avatar">V</div><div><b id="profile-name">Your profile</b><div id="profile-handle" class="muted"></div></div></div>
+        <div class="post-head"><div id="profile-avatar" class="avatar">V</div><div><b id="profile-name">Your profile</b><div id="profile-handle" class="muted"></div><div id="profile-bio-view" class="muted"></div></div></div>
+        <div class="profile-stats"><div><b id="profile-post-count">0</b><span>Posts</span></div><div><b id="profile-follower-count">0</b><span>Followers</span></div><div><b id="profile-following-count">0</b><span>Following</span></div></div>
+        <label for="avatar-file">Profile photo</label><input id="avatar-file" class="field" type="file" accept="image/jpeg,image/png,image/webp" onchange="uploadAvatar(event)"><div id="avatar-status" class="status"></div>
         <form id="profile-form" onsubmit="saveProfile(event)">
           <label for="edit-name">Display name</label><input id="edit-name" class="field" maxlength="40" required>
           <label for="edit-username">Username</label><input id="edit-username" class="field" maxlength="24" required>
@@ -284,12 +287,45 @@
     document.getElementById('user-chip').textContent=currentProfile?.username?'@'+currentProfile.username:'';
     document.getElementById('profile-name').textContent=currentProfile?.display_name||'Vybora member';
     document.getElementById('profile-handle').textContent=currentProfile?.username?'@'+currentProfile.username:currentUser?.email||'';
-    document.getElementById('profile-avatar').textContent=(currentProfile?.display_name||'V').slice(0,1).toUpperCase();
+    const avatar=document.getElementById('profile-avatar');
+    avatar.innerHTML=currentProfile?.avatar_url?'<img src="'+escapeHtml(currentProfile.avatar_url)+'" alt="Profile photo" loading="lazy">':escapeHtml((currentProfile?.display_name||'V').slice(0,1).toUpperCase());
+    document.getElementById('profile-bio-view').textContent=currentProfile?.bio||'Add a short bio about yourself.';
     document.getElementById('edit-name').value=currentProfile?.display_name||'';
     document.getElementById('edit-username').value=currentProfile?.username||'';
     document.getElementById('edit-bio').value=currentProfile?.bio||'';
     document.getElementById('composer-wrap').classList.remove('hidden');
     document.getElementById('visitor-prompt').classList.add('hidden');
+    loadProfileStats();
+  }
+  async function loadProfileStats(){
+    if(!currentUser)return;
+    const [posts,followers,following]=await Promise.all([
+      db.from('vybora_posts').select('id',{count:'exact',head:true}).eq('user_id',currentUser.id),
+      db.from('vybora_follows').select('follower_id',{count:'exact',head:true}).eq('following_id',currentUser.id),
+      db.from('vybora_follows').select('following_id',{count:'exact',head:true}).eq('follower_id',currentUser.id)
+    ]);
+    document.getElementById('profile-post-count').textContent=posts.count??'—';
+    document.getElementById('profile-follower-count').textContent=followers.count??'—';
+    document.getElementById('profile-following-count').textContent=following.count??'—';
+  }
+  async function uploadAvatar(event){
+    const file=event.target.files?.[0];event.target.value='';if(!file||!currentUser)return;
+    const status=document.getElementById('avatar-status');
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){status.textContent='Choose a JPG, PNG or WebP photo.';return;}
+    if(file.size>5*1024*1024){status.textContent='Photo must be 5 MB or smaller.';return;}
+    status.textContent='Uploading photo…';
+    let path=null;
+    try{
+      const uploadFile=await compressImageForUpload(file);
+      const ext=uploadFile.type==='image/png'?'png':uploadFile.type==='image/webp'?'webp':'jpg';
+      path=currentUser.id+'/avatar-'+Date.now()+'.'+ext;
+      const {error:uploadError}=await db.storage.from('vybora-media').upload(path,uploadFile,{cacheControl:'3600',contentType:uploadFile.type,upsert:false});
+      if(uploadError)throw uploadError;
+      const url=db.storage.from('vybora-media').getPublicUrl(path).data.publicUrl;
+      const {data,error}=await db.from('vybora_profiles').update({avatar_url:url}).eq('id',currentUser.id).select('id,username,display_name,bio,avatar_url').single();
+      if(error){await db.storage.from('vybora-media').remove([path]);throw error;}
+      currentProfile=data;showSignedIn();status.textContent='Profile photo updated.';
+    }catch(error){status.textContent=error.message||'Could not upload photo.';status.className='status danger';}
   }
   function showSignedOut(){
     document.getElementById('auth-panel').classList.remove('hidden');
