@@ -59,6 +59,7 @@
     footer{color:#777988}
     .whitebtn{background:#f4f1ff;color:#44358f}
     ::placeholder{color:#858797}
+    .post-image{display:block;width:100%;max-height:520px;object-fit:contain;background:#10121a;border-radius:14px;margin:10px 0}.image-preview{max-width:100%;max-height:240px;border-radius:12px;display:block;margin:8px 0}.remove-image{border:0;background:transparent;color:#c7c4ff;padding:5px 0;font-size:12px}
   </style>
 </head>
 <body>
@@ -98,7 +99,10 @@
       <div id="visitor-prompt" class="notice hidden">You can read public community posts without an account. Sign in only when you want to publish or interact with the community. <button class="linkbtn" onclick="showPage('profile')">Sign in / Create account →</button></div>
       <div id="composer-wrap" class="composer">
         <textarea id="post-body" maxlength="3000" placeholder="What's happening? Share something with Vybora…"></textarea>
-        <div class="compose-row"><span class="muted">Text post · up to 3,000 characters</span><button id="post-submit" class="primary" onclick="createPost()">Post</button></div>
+        <label for="post-image" class="muted">Add a photo (JPG, PNG or WebP · max 5 MB)</label>
+        <input id="post-image" class="field" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewPostImage(event)">
+        <div id="post-image-preview" class="hidden"></div>
+        <div class="compose-row"><span class="muted">Text or photo post</span><button id="post-submit" class="primary" onclick="createPost()">Post</button></div>
         <div id="post-status" class="status" aria-live="polite"></div>
       </div>
       <div id="feed-list"><div class="empty">Loading posts…</div></div>
@@ -181,7 +185,7 @@
   const VYBORA_SUPABASE_URL = "https://updzjpdmrpddoxoxaqso.supabase.co";
   const VYBORA_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdlI2d8HZXgQyPal7Jemgw_DHfmalAT";
   const db = window.supabase.createClient(VYBORA_SUPABASE_URL, VYBORA_SUPABASE_PUBLISHABLE_KEY);
-  let currentUser = null, currentProfile = null, authMode = 'signin';
+  let currentUser = null, currentProfile = null, authMode = 'signin', selectedPostImage = null, postImagePreviewUrl = null;
 
   function filterExplore(value){
     const out=document.getElementById('discover-results');
@@ -292,20 +296,52 @@
     if(error){status.className='status danger';status.textContent=error.message;return;}
     currentProfile=data;showSignedIn();status.textContent='Profile saved.';
   }
+  function previewPostImage(event){
+    const file=event.target.files?.[0], preview=document.getElementById('post-image-preview'), status=document.getElementById('post-status');
+    selectedPostImage=null;
+    if(postImagePreviewUrl){URL.revokeObjectURL(postImagePreviewUrl);postImagePreviewUrl=null;}
+    preview.innerHTML='';preview.classList.add('hidden');
+    if(!file)return;
+    const allowed=['image/jpeg','image/png','image/webp'];
+    if(!allowed.includes(file.type)){event.target.value='';status.textContent='Choose a JPG, PNG or WebP image.';return;}
+    if(file.size>5*1024*1024){event.target.value='';status.textContent='That photo is over 5 MB. Choose a smaller image.';return;}
+    selectedPostImage=file;postImagePreviewUrl=URL.createObjectURL(file);
+    preview.innerHTML='<img class="image-preview" src="'+postImagePreviewUrl+'" alt="Photo preview"><button class="remove-image" type="button" onclick="clearPostImage()">Remove photo</button>';
+    preview.classList.remove('hidden');status.textContent='';
+  }
+  function clearPostImage(){
+    selectedPostImage=null;
+    if(postImagePreviewUrl){URL.revokeObjectURL(postImagePreviewUrl);postImagePreviewUrl=null;}
+    document.getElementById('post-image').value='';
+    const preview=document.getElementById('post-image-preview');preview.innerHTML='';preview.classList.add('hidden');
+  }
   async function createPost(){
     if(!currentUser){showPage('profile');document.getElementById('auth-status').textContent='Sign in to publish a post.';return;}
     const body=document.getElementById('post-body').value.trim(), status=document.getElementById('post-status'), button=document.getElementById('post-submit');
-    if(!body){status.textContent='Write something before posting.';return;}
-    button.disabled=true;status.textContent='Publishing…';
-    const {error}=await db.from('vybora_posts').insert({user_id:currentUser.id,body,visibility:'public'});
-    button.disabled=false;
-    if(error){status.className='status danger';status.textContent=error.message;return;}
-    document.getElementById('post-body').value='';status.textContent='Your post is live.';
-    await loadPosts('feed-list');await loadPosts('home-feed');
+    if(!body&&!selectedPostImage){status.textContent='Write something or choose a photo first.';return;}
+    button.disabled=true;status.className='status';status.textContent='Publishing…';
+    let imageUrl=null, uploadedPath=null;
+    try{
+      if(selectedPostImage){
+        const ext=selectedPostImage.type==='image/png'?'png':selectedPostImage.type==='image/webp'?'webp':'jpg';
+        uploadedPath=currentUser.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+        const {error:uploadError}=await db.storage.from('vybora-media').upload(uploadedPath,selectedPostImage,{cacheControl:'3600',contentType:selectedPostImage.type,upsert:false});
+        if(uploadError)throw uploadError;
+        imageUrl=db.storage.from('vybora-media').getPublicUrl(uploadedPath).data.publicUrl;
+      }
+      const {error}=await db.from('vybora_posts').insert({user_id:currentUser.id,body,visibility:'public',image_url:imageUrl});
+      if(error){
+        if(uploadedPath)await db.storage.from('vybora-media').remove([uploadedPath]);
+        throw error;
+      }
+      document.getElementById('post-body').value='';clearPostImage();status.textContent='Your post is live.';
+      await loadPosts('feed-list');await loadPosts('home-feed');
+    }catch(error){status.className='status danger';status.textContent=error.message||'Could not publish this post.';}
+    finally{button.disabled=false;}
   }
   async function loadPosts(targetId){
     const target=document.getElementById(targetId); if(!target)return;
-    const {data:posts,error}=await db.from('vybora_posts').select('id,user_id,body,created_at').eq('visibility','public').order('created_at',{ascending:false}).limit(20);
+    const {data:posts,error}=await db.from('vybora_posts').select('id,user_id,body,image_url,created_at').eq('visibility','public').order('created_at',{ascending:false}).limit(20);
     if(error){target.innerHTML='<div class="empty">Posts could not load right now. Please try again later.</div>';return;}
     if(!posts?.length){target.innerHTML='<div class="empty">🌱<b>Your community starts here.</b>Be one of the first people to share a post on Vybora.</div>';return;}
     const ids=[...new Set(posts.map(p=>p.user_id))], postIds=posts.map(p=>p.id);
@@ -323,7 +359,7 @@
       const own=currentUser?.id===post.user_id, liked=likeRows.some(x=>x.post_id===post.id&&x.user_id===currentUser?.id);
       const likeCount=likeRows.filter(x=>x.post_id===post.id).length, commentCount=commentRows.filter(x=>x.post_id===post.id).length;
       const followButton=currentUser&&!own?'<button class="action-btn '+(followed.has(post.user_id)?'active':'')+'" onclick="toggleFollow(\''+post.user_id+'\',this)">'+(followed.has(post.user_id)?'Following':'Follow')+'</button>':'';
-      return '<article class="post"><div class="post-head"><div class="avatar">'+escapeHtml(name.slice(0,1).toUpperCase())+'</div><div style="flex:1"><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div>'+followButton+'</div><div class="post-body">'+escapeHtml(post.body)+'</div><div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\''+post.id+'\')">Delete</button>':'')+'</div><div class="post-actions"><button class="action-btn '+(liked?'active':'')+'" onclick="toggleLike(\''+post.id+'\',this)">'+(liked?'♥ Liked':'♡ Like')+' · '+likeCount+'</button><button class="action-btn" onclick="toggleComments(\''+post.id+'\')">Comments · '+commentCount+'</button></div><div id="comments-'+post.id+'" class="comment-box hidden"><div id="comment-list-'+post.id+'"></div>'+(currentUser?'<form class="comment-form" onsubmit="addComment(event,\''+post.id+'\')"><input id="comment-input-'+post.id+'" maxlength="1000" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form>':'<button class="linkbtn" onclick="showPage(\'profile\')">Sign in to comment</button>')+'</div></article>';
+      return '<article class="post"><div class="post-head"><div class="avatar">'+escapeHtml(name.slice(0,1).toUpperCase())+'</div><div style="flex:1"><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div>'+followButton+'</div><div class="post-body">'+escapeHtml(post.body)+'</div>'+(post.image_url?'<img class="post-image" src="'+escapeHtml(post.image_url)+'" alt="Photo shared on Vybora" loading="lazy">':'')+'<div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\''+post.id+'\')">Delete</button>':'')+'</div><div class="post-actions"><button class="action-btn '+(liked?'active':'')+'" onclick="toggleLike(\''+post.id+'\',this)">'+(liked?'♥ Liked':'♡ Like')+' · '+likeCount+'</button><button class="action-btn" onclick="toggleComments(\''+post.id+'\')">Comments · '+commentCount+'</button></div><div id="comments-'+post.id+'" class="comment-box hidden"><div id="comment-list-'+post.id+'"></div>'+(currentUser?'<form class="comment-form" onsubmit="addComment(event,\''+post.id+'\')"><input id="comment-input-'+post.id+'" maxlength="1000" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form>':'<button class="linkbtn" onclick="showPage(\'profile\')">Sign in to comment</button>')+'</div></article>';
     }).join('');
   }
   async function toggleLike(postId,button){
