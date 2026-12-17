@@ -60,6 +60,7 @@
     footer{color:#777988}
     .whitebtn{background:#f4f1ff;color:#44358f}
     ::placeholder{color:#858797}
+    .camera-actions,.camera-controls{display:flex;gap:9px;align-items:center;flex-wrap:wrap;margin:9px 0}.camera-actions label{margin:0;cursor:pointer}.camera-panel{border:1px solid var(--line);border-radius:15px;padding:10px;margin:10px 0;background:#171820}.camera-live{display:block;width:100%;max-height:55vh;aspect-ratio:9/16;object-fit:cover;background:#050509;border-radius:11px}.camera-panel.hidden{display:none}.camera-controls{justify-content:center}.camera-controls button{margin:0}
     .post-image{display:block;width:100%;max-height:520px;object-fit:contain;background:#10121a;border-radius:14px;margin:10px 0}
     .data-saver{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;margin:12px 0;background:#fafaff}.switch{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800}.switch input{width:19px;height:19px;accent-color:var(--purple)}.image-preview{max-width:100%;max-height:240px;border-radius:12px;display:block;margin:8px 0}.remove-image{border:0;background:transparent;color:#c7c4ff;padding:5px 0;font-size:12px}
     .profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0;padding:13px 6px;border:1px solid var(--line);border-radius:14px;text-align:center}.profile-stats b,.profile-stats span{display:block}.profile-stats b{font-size:18px}.profile-stats span{font-size:11px;color:var(--muted)}#profile-avatar{overflow:hidden}#profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
@@ -97,7 +98,7 @@
       <div class="joker"><div><b>🛍️ Joker Market TV</b><p>Official shopping videos and product showcases.</p><button class="whitebtn" style="margin-top:11px" onclick="showPage('joker-tv')">Visit channel →</button></div><div class="mark">▶</div></div>
       <div class="feed-intro"><h2>For you</h2><button class="linkbtn" onclick="showPage('feed')">Open community →</button></div>
       <div id="home-feed"><div class="empty">Loading community posts…</div></div>
-      <div class="notice">Vybora is in early build. Text posting and account access are being connected first. Video uploads, comments, rewards and payouts are not active yet.</div>
+      <div class="notice">Create posts with text, photos or videos. You can record with your camera or choose a saved clip. Videos upload only when you publish; Data Saver helps viewers control playback.</div>
     </section>
 
     <section id="feed" class="page">
@@ -107,11 +108,16 @@
         <textarea id="post-body" maxlength="3000" placeholder="What's happening? Share something with Vybora…"></textarea>
         <label for="post-image" class="muted">Add a photo (JPG, PNG or WebP · max 5 MB · compressed before upload)</label>
         <input id="post-image" class="field" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewPostImage(event)">
-        <label for="post-video" class="muted">Or add a video (MP4/WebM · max 20 MB)</label>
-        <input id="post-video" class="field" type="file" accept="video/mp4,video/webm" onchange="selectPostVideo(event)">
+        <div class="camera-actions"><button type="button" class="smallbtn" onclick="openVideoCamera()">📷 Record inside Vybroa</button><label for="post-video" class="smallbtn">Choose video from phone</label></div>
+        <input id="post-video" class="field hidden" type="file" accept="video/mp4,video/webm" onchange="selectPostVideo(event)">
+        <div id="camera-panel" class="camera-panel hidden">
+          <video id="camera-live" class="camera-live" autoplay muted playsinline></video>
+          <div class="camera-controls"><button id="camera-record" type="button" class="primary" onclick="toggleVideoRecording()">● Start recording</button><button type="button" class="smallbtn" onclick="closeVideoCamera()">Close camera</button></div>
+          <div id="camera-status" class="muted" aria-live="polite">Camera is off.</div>
+        </div>
         <div id="post-video-preview" class="muted"></div>
         <div id="post-image-preview" class="hidden"></div>
-        <div class="compose-row"><span class="muted">Text or photo post</span><button id="post-submit" class="primary" onclick="createPost()">Post</button></div>
+        <div class="compose-row"><span class="muted">Text, photo or video post</span><button id="post-submit" class="primary" onclick="createPost()">Post</button></div>
         <div id="post-status" class="status" aria-live="polite"></div>
       </div>
       <div id="feed-list"><div class="empty">Loading posts…</div></div>
@@ -247,6 +253,7 @@
     });
   }
   let currentUser = null, currentProfile = null, authMode = 'signin', selectedPostImage = null, selectedPostVideo = null, postImagePreviewUrl = null, activeStories = [], activeStoryIndex = 0;
+  let cameraStream=null,cameraRecorder=null,cameraChunks=[],cameraBytes=0,cameraObjectUrl=null;
   let dataSaver = localStorage.getItem('vybora-data-saver') !== 'off';
 
   const seenPostImpressions = new Set();
@@ -641,6 +648,54 @@
     selectedPostImage=file;postImagePreviewUrl=URL.createObjectURL(file);
     preview.innerHTML='<img class="image-preview" src="'+postImagePreviewUrl+'" alt="Photo preview"><button class="remove-image" type="button" onclick="clearPostImage()">Remove photo</button>';
     preview.classList.remove('hidden');status.textContent='';
+  }
+  async function openVideoCamera(){
+    if(!currentUser){showPage('profile');document.getElementById('auth-status').textContent='Sign in to record a video.';return;}
+    if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){document.getElementById('post-status').textContent='This browser does not support in-app recording. Please use Choose video from phone.';return;}
+    const panel=document.getElementById('camera-panel'),live=document.getElementById('camera-live'),cameraStatus=document.getElementById('camera-status');
+    panel.classList.remove('hidden');cameraStatus.textContent='Requesting camera permission…';
+    try{
+      cameraStream=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:{ideal:'user'},width:{ideal:720},height:{ideal:1280}}});
+      live.srcObject=cameraStream;await live.play();cameraStatus.textContent='Camera ready. Recording uses your phone storage first; nothing uploads until you tap Post.';
+    }catch(error){cameraStatus.textContent=error.name==='NotAllowedError'?'Allow camera and microphone access in your browser settings, then try again.':'Could not open camera. You can choose a video from your phone instead.';}
+  }
+  function closeVideoCamera(){
+    if(cameraRecorder&&cameraRecorder.state!=='inactive')cameraRecorder.stop();
+    if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
+    const live=document.getElementById('camera-live');if(live)live.srcObject=null;
+    document.getElementById('camera-panel').classList.add('hidden');
+    const button=document.getElementById('camera-record');if(button){button.textContent='● Start recording';button.disabled=false;}
+  }
+  function toggleVideoRecording(){
+    const button=document.getElementById('camera-record'),status=document.getElementById('camera-status');
+    if(cameraRecorder&&cameraRecorder.state==='recording'){cameraRecorder.stop();button.disabled=true;button.textContent='Saving recording…';return;}
+    if(!cameraStream){status.textContent='Open the camera first.';return;}
+    const mimeType=['video/webm;codecs=vp8,opus','video/webm'].find(type=>MediaRecorder.isTypeSupported(type))||'';
+    try{
+      cameraChunks=[];cameraBytes=0;cameraRecorder=new MediaRecorder(cameraStream,mimeType?{mimeType}:undefined);
+      cameraRecorder.ondataavailable=event=>{
+        if(!event.data?.size)return;
+        cameraBytes+=event.data.size;
+        if(cameraBytes>VYBORA_ACTIVE_VIDEO_BYTES){status.textContent='Recording reached the current 50 MB storage limit. Stop and make a shorter clip.';if(cameraRecorder.state==='recording')cameraRecorder.stop();return;}
+        cameraChunks.push(event.data);
+        status.textContent='Recording… '+(cameraBytes/1024/1024).toFixed(1)+' MB. Tap Stop when finished.';
+      };
+      cameraRecorder.onerror=()=>{status.textContent='Recording failed. Please try again or choose a video from your phone.';button.disabled=false;};
+      cameraRecorder.onstop=()=>{
+        const blob=new Blob(cameraChunks,{type:cameraRecorder.mimeType||'video/webm'});
+        button.disabled=false;button.textContent='● Start recording';
+        if(blob.size>VYBORA_ACTIVE_VIDEO_BYTES||!blob.size){status.textContent='This recording is too large or empty. Record a shorter video.';return;}
+        const ext=blob.type.includes('mp4')?'mp4':'webm';
+        selectedPostVideo=new File([blob],'vybroa-recording-'+Date.now()+'.'+ext,{type:blob.type,lastModified:Date.now()});
+        selectedPostImage=null;document.getElementById('post-image').value='';
+        const preview=document.getElementById('post-image-preview');preview.innerHTML='';preview.classList.add('hidden');
+        document.getElementById('post-video').value='';
+        document.getElementById('post-video-preview').textContent='Recorded video ready: '+(blob.size/1024/1024).toFixed(1)+' MB. Tap Post to upload it.';
+        status.textContent='Recording saved on this page. It has not uploaded yet.';
+        cameraChunks=[];
+      };
+      cameraRecorder.start(1000);button.textContent='■ Stop recording';status.textContent='Recording… 0 MB.';
+    }catch(error){status.textContent='Could not start recording. Please try again.';}
   }
   function selectPostVideo(event){
     const file=event.target.files?.[0],out=document.getElementById('post-video-preview'),status=document.getElementById('post-status');
