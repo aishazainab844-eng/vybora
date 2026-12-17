@@ -200,6 +200,43 @@
   let currentUser = null, currentProfile = null, authMode = 'signin', selectedPostImage = null, postImagePreviewUrl = null, activeStories = [], activeStoryIndex = 0;
   let dataSaver = localStorage.getItem('vybora-data-saver') !== 'off';
 
+  const seenPostImpressions = new Set();
+  function recordPostActivity(postId,eventType,dwellMs=null){
+    if(!currentUser||!postId)return;
+    db.from('vybora_activity_events').insert({user_id:currentUser.id,post_id:postId,event_type:eventType,dwell_ms:dwellMs}).then(({error})=>{
+      if(error)console.warn('Vybora activity tracking:',error.message);
+    });
+  }
+  let postVisibilityObserver=null;
+  function observeFeedPosts(target){
+    if(!currentUser||!target||!('IntersectionObserver' in window))return;
+    if(!postVisibilityObserver)postVisibilityObserver=new IntersectionObserver(entries=>{
+      entries.forEach(entry=>{
+        const card=entry.target,id=card.dataset.postId;
+        if(entry.isIntersecting){
+          if(!seenPostImpressions.has(id)){
+            seenPostImpressions.add(id);
+            recordPostActivity(id,'impression');
+          }
+          if(!card.dataset.visibleSince)card.dataset.visibleSince=String(Date.now());
+        }else if(card.dataset.visibleSince){
+          const dwell=Math.max(0,Date.now()-Number(card.dataset.visibleSince));
+          card.dataset.visibleSince='';
+          if(!card.dataset.dwellRecorded){
+            card.dataset.dwellRecorded='yes';
+            recordPostActivity(id,dwell<1500?'skip':'open',dwell);
+          }
+        }
+      });
+    },{threshold:0.55});
+    target.querySelectorAll('[data-post-id]').forEach(card=>{
+      if(card.dataset.observed==='yes')return;
+      card.dataset.observed='yes';
+      postVisibilityObserver.observe(card);
+    });
+  }
+
+
   function setDataSaver(enabled){
     dataSaver=!!enabled;localStorage.setItem('vybora-data-saver',dataSaver?'on':'off');
     document.querySelectorAll('video').forEach(video=>{video.autoplay=!dataSaver;if(dataSaver){video.pause();video.preload='none';}else{video.preload='metadata';}});
@@ -509,15 +546,25 @@
       const map=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
       const likeRows=likesResult.data||[], commentRows=commentsResult.data||[];
       const followed=new Set((followsResult.data||[]).map(x=>x.following_id));
+      posts.sort((a,b)=>{
+        const score=post=>{
+          const likes=likeRows.filter(x=>x.post_id===post.id).length;
+          const comments=commentRows.filter(x=>x.post_id===post.id).length;
+          const ageHours=Math.max(0,(Date.now()-new Date(post.created_at).getTime())/3600000);
+          return likes*2+comments*3+(followed.has(post.user_id)?5:0)+Math.max(0,72-ageHours)*0.15;
+        };
+        return score(b)-score(a);
+      });
       const html=posts.map(post=>{
         const profile=map.get(post.user_id)||{}, name=profile.display_name||'Vybora member', handle=profile.username?'@'+profile.username:'';
         const own=currentUser?.id===post.user_id, liked=likeRows.some(x=>x.post_id===post.id&&x.user_id===currentUser?.id);
         const likeCount=likeRows.filter(x=>x.post_id===post.id).length, commentCount=commentRows.filter(x=>x.post_id===post.id).length;
         const followButton=currentUser&&!own?'<button class="action-btn '+(followed.has(post.user_id)?'active':'')+'" onclick="toggleFollow(\\''+post.user_id+'\\',this)">'+(followed.has(post.user_id)?'Following':'Follow')+'</button>':'';
-        return '<article class="post"><div class="post-head"><button class="avatar" style="padding:0;border:0" data-user="'+post.user_id+'" onclick="openMemberProfile(this.dataset.user)">'+(profile.avatar_url?'<img src="'+escapeHtml(profile.avatar_url)+'" style="width:37px;height:37px;border-radius:50%;object-fit:cover" alt="">':escapeHtml(name.slice(0,1).toUpperCase()))+'</button><div style="flex:1;cursor:pointer" data-user="'+post.user_id+'" onclick="openMemberProfile(this.dataset.user)"><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div>'+followButton+'</div><div class="post-body">'+escapeHtml(post.body)+'</div>'+(post.image_url?'<img class="post-image" src="'+escapeHtml(post.image_url)+'" alt="Photo shared on Vybora" loading="lazy" decoding="async">':'')+'<div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\\''+post.id+'\\')">Delete</button>':'')+'</div><div class="post-actions"><button class="action-btn '+(liked?'active':'')+'" onclick="toggleLike(\\''+post.id+'\\',this)">'+(liked?'♥ Liked':'♡ Like')+' · '+likeCount+'</button><button class="action-btn" onclick="toggleComments(\\''+post.id+'\\')">Comments · '+commentCount+'</button></div><div id="comments-'+post.id+'" class="comment-box hidden"><div id="comment-list-'+post.id+'"></div>'+(currentUser?'<form class="comment-form" onsubmit="addComment(event,\\''+post.id+'\\')"><input id="comment-input-'+post.id+'" maxlength="1000" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form>':'<button class="linkbtn" onclick="showPage(\\'profile\\')">Sign in to comment</button>')+'</div></article>';
+        return '<article class="post" data-post-id="'+post.id+'"><div class="post-head"><button class="avatar" style="padding:0;border:0" data-user="'+post.user_id+'" onclick="openMemberProfile(this.dataset.user)">'+(profile.avatar_url?'<img src="'+escapeHtml(profile.avatar_url)+'" style="width:37px;height:37px;border-radius:50%;object-fit:cover" alt="">':escapeHtml(name.slice(0,1).toUpperCase()))+'</button><div style="flex:1;cursor:pointer" data-user="'+post.user_id+'" onclick="openMemberProfile(this.dataset.user)"><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div>'+followButton+'</div><div class="post-body">'+escapeHtml(post.body)+'</div>'+(post.image_url?'<img class="post-image" src="'+escapeHtml(post.image_url)+'" alt="Photo shared on Vybora" loading="lazy" decoding="async">':'')+'<div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\\''+post.id+'\\')">Delete</button>':'')+'</div><div class="post-actions"><button class="action-btn '+(liked?'active':'')+'" onclick="toggleLike(\\''+post.id+'\\',this)">'+(liked?'♥ Liked':'♡ Like')+' · '+likeCount+'</button><button class="action-btn" onclick="toggleComments(\\''+post.id+'\\')">Comments · '+commentCount+'</button></div><div id="comments-'+post.id+'" class="comment-box hidden"><div id="comment-list-'+post.id+'"></div>'+(currentUser?'<form class="comment-form" onsubmit="addComment(event,\\''+post.id+'\\')"><input id="comment-input-'+post.id+'" maxlength="1000" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form>':'<button class="linkbtn" onclick="showPage(\\'profile\\')">Sign in to comment</button>')+'</div></article>';
       }).join('');
       const oldMore=target.querySelector('.load-more-posts');if(oldMore)oldMore.remove();
       if(append)target.insertAdjacentHTML('beforeend',html);else target.innerHTML=html;
+      observeFeedPosts(target);
       state.offset=to+1;
       if(posts.length===20)target.insertAdjacentHTML('beforeend','<div style="text-align:center;padding:16px"><button class="smallbtn load-more-posts" onclick="loadMorePosts(\\''+targetId+'\\')">Load older posts</button></div>');
     }catch(error){
