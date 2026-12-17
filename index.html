@@ -219,6 +219,8 @@
   // Video uploads are prepared for files up to 500 MB. Actual acceptance is also
   // controlled by the Supabase project's global and bucket file-size limits.
   const VYBORA_MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+  // Current Supabase Free-plan ceiling. Raise this to 500 MB after upgrading Storage.
+  const VYBORA_ACTIVE_VIDEO_BYTES = 50 * 1024 * 1024;
   async function uploadVideoResumable(bucketName, objectName, file, onProgress) {
     if (!window.tus || !window.tus.Upload) throw new Error('Resumable upload library did not load. Refresh and try again.');
     const {data, error} = await db.auth.getSession();
@@ -371,6 +373,7 @@
       const isVideo=['video/mp4','video/webm'].includes(file.type),isImage=['image/jpeg','image/png','image/webp'].includes(file.type);
       if(!isVideo&&!isImage){status.className='status danger';status.textContent='Choose an MP4/WebM video or JPG/PNG/WebP photo.';return;}
       if(isVideo&&file.size>VYBORA_MAX_VIDEO_BYTES){status.className='status danger';status.textContent='Video must be 500 MB or smaller.';return;}
+       if(isVideo&&file.size>VYBORA_ACTIVE_VIDEO_BYTES){status.className='status danger';status.textContent='This video is over the current 50 MB storage limit. Vybroa is prepared for 500 MB uploads; larger uploads will unlock when storage is upgraded.';return;}
       if(isImage&&file.size>5*1024*1024){status.className='status danger';status.textContent='Photo must be 5 MB or smaller.';return;}
       if(media){status.className='status danger';status.textContent='Choose either a file upload or a media URL, not both.';return;}
     }
@@ -645,6 +648,7 @@
     if(!file)return;
     if(!['video/mp4','video/webm'].includes(file.type)){event.target.value='';status.textContent='Choose an MP4 or WebM video.';return;}
     if(file.size>VYBORA_MAX_VIDEO_BYTES){event.target.value='';status.textContent='Video is over 500 MB. Choose a smaller clip.';return;}
+     if(file.size>VYBORA_ACTIVE_VIDEO_BYTES){event.target.value='';status.textContent='This video is over the current 50 MB storage limit. Vybroa is prepared for 500 MB uploads; larger uploads will unlock when storage is upgraded.';return;}
     selectedPostVideo=file;document.getElementById('post-image').value='';selectedPostImage=null;
     const preview=document.getElementById('post-image-preview');preview.innerHTML='';preview.classList.add('hidden');
     out.textContent='Selected video: '+file.name+' ('+(file.size/1024/1024).toFixed(1)+' MB). Video will upload using your mobile data.';
