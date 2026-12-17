@@ -418,29 +418,49 @@
     }catch(error){status.className='status danger';status.textContent=error.message||'Could not publish this post.';}
     finally{button.disabled=false;}
   }
-  async function loadPosts(targetId){
+  const postPageState={};
+  async function loadPosts(targetId,append=false){
     const target=document.getElementById(targetId); if(!target)return;
-    const {data:posts,error}=await db.from('vybora_posts').select('id,user_id,body,image_url,created_at').eq('visibility','public').order('created_at',{ascending:false}).limit(20);
-    if(error){target.innerHTML='<div class="empty">Posts could not load right now. Please try again later.</div>';return;}
-    if(!posts?.length){target.innerHTML='<div class="empty">🌱<b>Your community starts here.</b>Be one of the first people to share a post on Vybora.</div>';return;}
-    const ids=[...new Set(posts.map(p=>p.user_id))], postIds=posts.map(p=>p.id);
-    const [profilesResult,likesResult,commentsResult,followsResult]=await Promise.all([
-      db.from('vybora_profiles').select('id,username,display_name').in('id',ids),
-      db.from('vybora_post_likes').select('post_id,user_id').in('post_id',postIds),
-      db.from('vybora_comments').select('post_id').in('post_id',postIds),
-      currentUser?db.from('vybora_follows').select('following_id').eq('follower_id',currentUser.id).in('following_id',ids):Promise.resolve({data:[]})
-    ]);
-    const map=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
-    const likeRows=likesResult.data||[], commentRows=commentsResult.data||[];
-    const followed=new Set((followsResult.data||[]).map(x=>x.following_id));
-    target.innerHTML=posts.map(post=>{
-      const profile=map.get(post.user_id)||{}, name=profile.display_name||'Vybora member', handle=profile.username?'@'+profile.username:'';
-      const own=currentUser?.id===post.user_id, liked=likeRows.some(x=>x.post_id===post.id&&x.user_id===currentUser?.id);
-      const likeCount=likeRows.filter(x=>x.post_id===post.id).length, commentCount=commentRows.filter(x=>x.post_id===post.id).length;
-      const followButton=currentUser&&!own?'<button class="action-btn '+(followed.has(post.user_id)?'active':'')+'" onclick="toggleFollow(\''+post.user_id+'\',this)">'+(followed.has(post.user_id)?'Following':'Follow')+'</button>':'';
-      return '<article class="post"><div class="post-head"><div class="avatar">'+escapeHtml(name.slice(0,1).toUpperCase())+'</div><div style="flex:1"><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div>'+followButton+'</div><div class="post-body">'+escapeHtml(post.body)+'</div>'+(post.image_url?'<img class="post-image" src="'+escapeHtml(post.image_url)+'" alt="Photo shared on Vybora" loading="lazy" decoding="async">':'')+'<div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\''+post.id+'\')">Delete</button>':'')+'</div><div class="post-actions"><button class="action-btn '+(liked?'active':'')+'" onclick="toggleLike(\''+post.id+'\',this)">'+(liked?'♥ Liked':'♡ Like')+' · '+likeCount+'</button><button class="action-btn" onclick="toggleComments(\''+post.id+'\')">Comments · '+commentCount+'</button></div><div id="comments-'+post.id+'" class="comment-box hidden"><div id="comment-list-'+post.id+'"></div>'+(currentUser?'<form class="comment-form" onsubmit="addComment(event,\''+post.id+'\')"><input id="comment-input-'+post.id+'" maxlength="1000" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form>':'<button class="linkbtn" onclick="showPage(\'profile\')">Sign in to comment</button>')+'</div></article>';
-    }).join('');
+    const state=postPageState[targetId]||(postPageState[targetId]={offset:0,loading:false});
+    if(state.loading)return;
+    if(!append)state.offset=0;
+    state.loading=true;
+    if(!append)target.innerHTML='<div class="empty">Loading posts…</div>';
+    try{
+      const from=state.offset,to=from+19;
+      const {data:posts,error}=await db.from('vybora_posts').select('id,user_id,body,image_url,created_at').eq('visibility','public').order('created_at',{ascending:false}).range(from,to);
+      if(error)throw error;
+      if(!append&&!posts?.length){target.innerHTML='<div class="empty">🌱<b>Your community starts here.</b>Be one of the first people to share a post on Vybora.</div>';return;}
+      if(!posts?.length){const more=target.querySelector('.load-more-posts');if(more)more.remove();return;}
+      const ids=[...new Set(posts.map(p=>p.user_id))], postIds=posts.map(p=>p.id);
+      const [profilesResult,likesResult,commentsResult,followsResult]=await Promise.all([
+        db.from('vybora_profiles').select('id,username,display_name').in('id',ids),
+        db.from('vybora_post_likes').select('post_id,user_id').in('post_id',postIds).limit(500),
+        db.from('vybora_comments').select('post_id').in('post_id',postIds).limit(500),
+        currentUser?db.from('vybora_follows').select('following_id').eq('follower_id',currentUser.id).in('following_id',ids):Promise.resolve({data:[]})
+      ]);
+      if(profilesResult.error)throw profilesResult.error;
+      const map=new Map((profilesResult.data||[]).map(p=>[p.id,p]));
+      const likeRows=likesResult.data||[], commentRows=commentsResult.data||[];
+      const followed=new Set((followsResult.data||[]).map(x=>x.following_id));
+      const html=posts.map(post=>{
+        const profile=map.get(post.user_id)||{}, name=profile.display_name||'Vybora member', handle=profile.username?'@'+profile.username:'';
+        const own=currentUser?.id===post.user_id, liked=likeRows.some(x=>x.post_id===post.id&&x.user_id===currentUser?.id);
+        const likeCount=likeRows.filter(x=>x.post_id===post.id).length, commentCount=commentRows.filter(x=>x.post_id===post.id).length;
+        const followButton=currentUser&&!own?'<button class="action-btn '+(followed.has(post.user_id)?'active':'')+'" onclick="toggleFollow(\\''+post.user_id+'\\',this)">'+(followed.has(post.user_id)?'Following':'Follow')+'</button>':'';
+        return '<article class="post"><div class="post-head"><div class="avatar">'+escapeHtml(name.slice(0,1).toUpperCase())+'</div><div style="flex:1"><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div>'+followButton+'</div><div class="post-body">'+escapeHtml(post.body)+'</div>'+(post.image_url?'<img class="post-image" src="'+escapeHtml(post.image_url)+'" alt="Photo shared on Vybora" loading="lazy" decoding="async">':'')+'<div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\\''+post.id+'\\')">Delete</button>':'')+'</div><div class="post-actions"><button class="action-btn '+(liked?'active':'')+'" onclick="toggleLike(\\''+post.id+'\\',this)">'+(liked?'♥ Liked':'♡ Like')+' · '+likeCount+'</button><button class="action-btn" onclick="toggleComments(\\''+post.id+'\\')">Comments · '+commentCount+'</button></div><div id="comments-'+post.id+'" class="comment-box hidden"><div id="comment-list-'+post.id+'"></div>'+(currentUser?'<form class="comment-form" onsubmit="addComment(event,\\''+post.id+'\\')"><input id="comment-input-'+post.id+'" maxlength="1000" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form>':'<button class="linkbtn" onclick="showPage(\\'profile\\')">Sign in to comment</button>')+'</div></article>';
+      }).join('');
+      const oldMore=target.querySelector('.load-more-posts');if(oldMore)oldMore.remove();
+      if(append)target.insertAdjacentHTML('beforeend',html);else target.innerHTML=html;
+      state.offset=to+1;
+      if(posts.length===20)target.insertAdjacentHTML('beforeend','<div style="text-align:center;padding:16px"><button class="smallbtn load-more-posts" onclick="loadMorePosts(\\''+targetId+'\\')">Load older posts</button></div>');
+    }catch(error){
+      if(!append)target.innerHTML='<div class="empty">Posts could not load right now. Please try again later.</div>';
+      else target.insertAdjacentHTML('beforeend','<div class="notice">Could not load more posts. Please try again.</div>');
+      console.warn('Vybora posts:',error.message);
+    }finally{state.loading=false;}
   }
+  function loadMorePosts(targetId){loadPosts(targetId,true);}
   async function toggleLike(postId,button){
     if(!currentUser){showPage('profile');document.getElementById('auth-status').textContent='Sign in to like posts.';return;}
     const wasLiked=button.classList.contains('active');button.disabled=true;
