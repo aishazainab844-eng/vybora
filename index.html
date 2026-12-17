@@ -126,9 +126,23 @@
     </section>
 
     <section id="joker-tv" class="page">
-      <div class="joker"><div><div class="eyebrow" style="color:#c9caff">FOUNDING BUSINESS PARTNER</div><h2 style="margin:5px 0">Joker Market TV</h2><p>Official Joker Market channel on Vybora.</p></div><div class="mark">▶</div></div>
-      <div class="empty">🛍️<b>Joker Market TV is reserved.</b>Official product videos, offers and announcements will appear here when the channel is connected.</div>
-      <div class="notice">Joker Market and Vybora remain separate businesses with separate databases, accounts and finances.</div>
+      <div class="joker"><div><div class="eyebrow" style="color:#c9caff">FOUNDING BUSINESS PARTNER</div><h2 style="margin:5px 0">Joker Market TV</h2><p>Official shopping videos, product showcases and announcements.</p></div><div class="mark">▶</div></div>
+      <div id="joker-owner-tools" class="panel hidden" style="margin-top:14px">
+        <div class="section-head"><h2>Owner campaign studio</h2><span class="muted">Direct publishing</span></div>
+        <p class="muted">Publish official Joker Market campaigns here. They appear on this channel when saved. Sponsored labels stay visible.</p>
+        <form id="joker-campaign-form" onsubmit="publishJokerCampaign(event)">
+          <label for="joker-campaign-title">Campaign title</label><input id="joker-campaign-title" class="field" maxlength="140" required placeholder="e.g. New arrivals are here">
+          <label for="joker-campaign-description">Description</label><textarea id="joker-campaign-description" class="field" maxlength="3000" required placeholder="Tell people what is being promoted…"></textarea>
+          <label for="joker-campaign-media">Image or video URL (optional)</label><input id="joker-campaign-media" class="field" type="url" placeholder="https://…">
+          <label for="joker-campaign-link">Joker Market destination URL (optional)</label><input id="joker-campaign-link" class="field" type="url" placeholder="https://…">
+          <label for="joker-campaign-placement">Placement</label><select id="joker-campaign-placement" class="field"><option value="feed">Home feed</option><option value="watch">Watch</option><option value="discover">Discover</option><option value="challenge">Challenge</option></select>
+          <button class="primary" id="joker-campaign-submit" type="submit">Publish campaign</button>
+          <div id="joker-campaign-status" class="status" aria-live="polite"></div>
+        </form>
+      </div>
+      <div class="section-head"><h2>Official updates</h2><span class="muted">Joker Market</span></div>
+      <div id="joker-campaign-list"><div class="empty">Loading official updates…</div></div>
+      <div class="notice">Joker Market and Vybora remain separate businesses with separate accounts, databases and finances. Joker Market is an official founding-partner channel, not a merger.</div>
     </section>
 
     <section id="play" class="page">
@@ -285,12 +299,54 @@
     const out=document.getElementById('discover-results');
     if(out) out.textContent=value.trim()?'Search will be available when creator and topic indexing is connected.':'Search creators, topics and communities.';
   }
+  async function loadJokerCampaigns(){
+    const host=document.getElementById('joker-campaign-list');if(!host)return;
+    const isOwner=currentUser?.app_metadata?.role==='vybora_admin';
+    document.getElementById('joker-owner-tools')?.classList.toggle('hidden',!isOwner);
+    host.innerHTML='<div class="empty">Loading official updates…</div>';
+    let query=db.from('vybora_campaigns').select('id,title,description,media_url,destination_url,placement,status,created_at,sponsored_label').eq('source','joker_market').order('created_at',{ascending:false}).limit(30);
+    if(!isOwner)query=query.eq('status','active').or('starts_at.is.null,starts_at.lte.'+new Date().toISOString());
+    const {data,error}=await query;
+    if(error){host.innerHTML='<div class="empty">Official updates could not load right now.</div>';console.warn('Joker Market TV:',error.message);return;}
+    const campaigns=(data||[]).filter(c=>isOwner||c.status==='active');
+    if(!campaigns.length){host.innerHTML='<div class="empty">🛍️<b>No official campaigns yet.</b>Joker Market updates will appear here when the owner publishes them.</div>';return;}
+    let analytics={};
+    if(isOwner){
+      const {data:events}=await db.from('vybora_campaign_events').select('campaign_id,event_type').in('campaign_id',campaigns.map(c=>c.id)).limit(5000);
+      (events||[]).forEach(e=>{analytics[e.campaign_id]??={impressions:0,clicks:0};if(e.event_type==='impression')analytics[e.campaign_id].impressions++;if(e.event_type==='click')analytics[e.campaign_id].clicks++;});
+    }
+    host.innerHTML=campaigns.map(c=>{
+      const media=c.media_url||'',isVideo=/\.(mp4|webm)(\?|$)/i.test(media);
+      const mediaHtml=media?(isVideo?'<video class="post-image" controls playsinline preload="none"><source src="'+escapeHtml(media)+'"></video>':'<img class="post-image" src="'+escapeHtml(media)+'" alt="Joker Market campaign" loading="lazy">'):'';
+      const stats=analytics[c.id]?' <span class="muted">· '+analytics[c.id].impressions+' views · '+analytics[c.id].clicks+' clicks</span>':'';
+      const destination=c.destination_url&&/^https:\/\//i.test(c.destination_url)?'<a class="linkbtn" href="'+escapeHtml(c.destination_url)+'" target="_blank" rel="noopener" onclick="recordJokerCampaignEvent(\''+c.id+'\',\'click\')">View on Joker Market →</a>':'';
+      return '<article class="post" data-campaign-id="'+c.id+'"><div class="post-head"><div class="avatar">🛍️</div><div><b>Joker Market</b><div class="muted">'+escapeHtml(c.sponsored_label||'Official update')+' · '+escapeHtml(timeLabel(c.created_at))+'</div></div><span class="muted">'+escapeHtml(c.status)+'</span></div><h3>'+escapeHtml(c.title)+'</h3><div class="post-body">'+escapeHtml(c.description)+'</div>'+mediaHtml+'<div class="post-foot"><span>Sponsored · Joker Market</span>'+stats+'</div>'+destination+'</article>';
+    }).join('');
+    campaigns.filter(c=>c.status==='active').forEach(c=>recordJokerCampaignEvent(c.id,'impression'));
+  }
+  async function recordJokerCampaignEvent(campaignId,eventType){
+    const {error}=await db.from('vybora_campaign_events').insert({campaign_id:campaignId,event_type:eventType,actor_user_id:currentUser?.id||null});
+    if(error)console.warn('Campaign tracking:',error.message);
+  }
+  async function publishJokerCampaign(event){
+    event.preventDefault();
+    const status=document.getElementById('joker-campaign-status'),button=document.getElementById('joker-campaign-submit');
+    if(!currentUser||currentUser.app_metadata?.role!=='vybora_admin'){status.textContent='Owner access is required.';return;}
+    const title=document.getElementById('joker-campaign-title').value.trim(),description=document.getElementById('joker-campaign-description').value.trim();
+    const media=document.getElementById('joker-campaign-media').value.trim(),destination=document.getElementById('joker-campaign-link').value.trim();
+    for(const url of [media,destination])if(url&&!/^https:\/\//i.test(url)){status.className='status danger';status.textContent='Use a secure https:// link.';return;}
+    button.disabled=true;status.className='status';status.textContent='Publishing…';
+    const {error}=await db.from('vybora_campaigns').insert({source:'joker_market',title,description,media_url:media||null,destination_url:destination||null,placement:document.getElementById('joker-campaign-placement').value,status:'active',created_by:currentUser.id,sponsored_label:'Official Joker Market'});
+    button.disabled=false;
+    if(error){status.className='status danger';status.textContent=error.message;return;}
+    document.getElementById('joker-campaign-form').reset();status.textContent='Campaign published.';await loadJokerCampaigns();
+  }
   function showPage(id){
     document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
     document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
     window.scrollTo({top:0,behavior:'smooth'});
     if(id==='feed') loadPosts('feed-list');
-    if(id==='watch'){applyDataSaver();loadWatchVideos();}
+    if(id==='watch'){applyDataSaver();loadWatchVideos();}\n    if(id==='joker-tv')loadJokerCampaigns();
   }
   function setAuthMode(mode){
     authMode=mode;
