@@ -468,7 +468,8 @@
     document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
     window.scrollTo({top:0,behavior:'smooth'});
     if(id==='feed') loadPosts('feed-list');
-    if(id==='watch'){applyDataSaver();loadWatchVideos();}\n    if(id==='joker-tv')loadJokerCampaigns();
+    if(id==='watch'){applyDataSaver();loadWatchVideos();}
+    if(id==='joker-tv')loadJokerCampaigns();
   }
   function setAuthMode(mode){
     authMode=mode;
