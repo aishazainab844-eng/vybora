@@ -106,6 +106,9 @@
         <textarea id="post-body" maxlength="3000" placeholder="What's happening? Share something with Vybora…"></textarea>
         <label for="post-image" class="muted">Add a photo (JPG, PNG or WebP · max 5 MB · compressed before upload)</label>
         <input id="post-image" class="field" type="file" accept="image/jpeg,image/png,image/webp" onchange="previewPostImage(event)">
+        <label for="post-video" class="muted">Or add a video (MP4/WebM · max 20 MB)</label>
+        <input id="post-video" class="field" type="file" accept="video/mp4,video/webm" onchange="selectPostVideo(event)">
+        <div id="post-video-preview" class="muted"></div>
         <div id="post-image-preview" class="hidden"></div>
         <div class="compose-row"><span class="muted">Text or photo post</span><button id="post-submit" class="primary" onclick="createPost()">Post</button></div>
         <div id="post-status" class="status" aria-live="polite"></div>
@@ -115,12 +118,10 @@
 
     <section id="watch" class="page">
       <div class="section-head"><h2>Watch</h2><span class="muted">Videos for you</span></div>
-      <div class="watch-tabs"><button class="selected">For you</button><button>Following</button><button>Trending</button><button>Live</button></div>
+      <div class="watch-tabs"><button id="watch-tab-foryou" class="selected" onclick="setWatchTab('foryou',this)">For you</button><button id="watch-tab-following" onclick="setWatchTab('following',this)">Following</button></div>
       <div class="data-saver"><div><b>Data Saver</b><div class="muted">Use less mobile data. Videos will not autoplay.</div></div><label class="switch"><input id="data-saver-toggle" type="checkbox" onchange="setDataSaver(this.checked)"><span>On</span></label></div>
-      <div class="video-preview"><div class="video-label">VYBORA WATCH · PREVIEW</div><div class="video-copy"><h3>Your next favourite creator could be here.</h3><p>A vertical video feed is being prepared for Vybora creators.</p></div><div class="video-side"><span>♡ Like</span><span>◌ Comment</span><span>↗ Share</span></div></div>
-      <div class="notice">This is the Watch design preview. Real video playback, swipe navigation, uploads and creator recommendations will be connected after video storage and safety controls are ready.</div>
-      <div class="section-head"><h2>Creator videos</h2><span class="muted">Coming soon</span></div>
-      <div class="empty">🎥<b>Videos are coming to Vybora.</b>We will support short vertical clips and longer creator videos.</div>
+      <div class="notice">Videos play only when you press play. Data Saver is on by default; videos do not preload while it is enabled.</div>
+      <div id="watch-feed"><div class="empty">Loading creator videos…</div></div>
     </section>
 
     <section id="joker-tv" class="page">
@@ -197,7 +198,7 @@
   const VYBORA_SUPABASE_URL = "https://updzjpdmrpddoxoxaqso.supabase.co";
   const VYBORA_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdlI2d8HZXgQyPal7Jemgw_DHfmalAT";
   const db = window.supabase.createClient(VYBORA_SUPABASE_URL, VYBORA_SUPABASE_PUBLISHABLE_KEY);
-  let currentUser = null, currentProfile = null, authMode = 'signin', selectedPostImage = null, postImagePreviewUrl = null, activeStories = [], activeStoryIndex = 0;
+  let currentUser = null, currentProfile = null, authMode = 'signin', selectedPostImage = null, selectedPostVideo = null, postImagePreviewUrl = null, activeStories = [], activeStoryIndex = 0;
   let dataSaver = localStorage.getItem('vybora-data-saver') !== 'off';
 
   const seenPostImpressions = new Set();
@@ -239,11 +240,45 @@
 
   function setDataSaver(enabled){
     dataSaver=!!enabled;localStorage.setItem('vybora-data-saver',dataSaver?'on':'off');
-    document.querySelectorAll('video').forEach(video=>{video.autoplay=!dataSaver;if(dataSaver){video.pause();video.preload='none';}else{video.preload='metadata';}});
+    document.querySelectorAll('video').forEach(video=>{video.autoplay=false;video.preload=dataSaver?'none':'metadata';if(dataSaver)video.pause();});
   }
   function applyDataSaver(){
     const toggle=document.getElementById('data-saver-toggle');if(toggle)toggle.checked=dataSaver;
-    document.querySelectorAll('video').forEach(video=>{video.autoplay=!dataSaver;video.preload=dataSaver?'none':'metadata';if(dataSaver)video.pause();});
+    document.querySelectorAll('video').forEach(video=>{video.autoplay=false;video.preload=dataSaver?'none':'metadata';if(dataSaver)video.pause();});
+  }
+  let watchTab='foryou';
+  function setWatchTab(tab,button){
+    watchTab=tab;document.querySelectorAll('.watch-tabs button').forEach(b=>b.classList.remove('selected'));
+    if(button)button.classList.add('selected');loadWatchVideos();
+  }
+  async function loadWatchVideos(){
+    const target=document.getElementById('watch-feed');if(!target)return;
+    target.innerHTML='<div class="empty">Loading videos…</div>';
+    try{
+      let query=db.from('vybora_posts').select('id,user_id,body,video_url,created_at').eq('visibility','public').eq('media_type','video').not('video_url','is',null).order('created_at',{ascending:false}).limit(20);
+      if(watchTab==='following'){
+        if(!currentUser){target.innerHTML='<div class="empty">Sign in to see videos from creators you follow.</div>';return;}
+        const {data:follows,error:followError}=await db.from('vybora_follows').select('following_id').eq('follower_id',currentUser.id);
+        if(followError)throw followError;
+        const ids=(follows||[]).map(x=>x.following_id);if(!ids.length){target.innerHTML='<div class="empty">Follow creators to see their videos here.</div>';return;}
+        query=query.in('user_id',ids);
+      }
+      const {data:videos,error}=await query;if(error)throw error;
+      if(!videos?.length){target.innerHTML='<div class="empty">🎥<b>No videos yet.</b>Be the first creator to share a short video from the Community page.</div>';return;}
+      const ids=[...new Set(videos.map(v=>v.user_id))],{data:profiles,error:profileError}=await db.from('vybora_profiles').select('id,display_name,username,avatar_url').in('id',ids);
+      if(profileError)throw profileError;const people=new Map((profiles||[]).map(p=>[p.id,p]));
+      target.innerHTML=videos.map(v=>{const p=people.get(v.user_id)||{};return '<article class="post watch-video-card" data-post-id="'+v.id+'"><div class="post-head"><b>'+escapeHtml(p.display_name||'Vybora creator')+'</b><span class="muted">'+escapeHtml(p.username?'@'+p.username:'')+'</span></div><video class="watch-player" controls playsinline preload="none" controlslist="nodownload" data-post-id="'+v.id+'" ontimeupdate="trackVideoProgress(this)" onended="trackVideoComplete(this)"><source src="'+escapeHtml(v.video_url)+'" type="video/mp4"></video><div class="post-body">'+escapeHtml(v.body||'')+'</div><div class="muted">Vybora Watch · '+escapeHtml(timeLabel(v.created_at))+'</div></article>';}).join('');
+      applyDataSaver();
+    }catch(error){target.innerHTML='<div class="empty">Videos could not load. Please try again later.</div>';console.warn('Vybora Watch:',error.message);}
+  }
+  const trackedVideo25=new Set(),trackedVideoComplete=new Set();
+  function trackVideoProgress(video){
+    const id=video.dataset.postId;if(!currentUser||!id||!video.duration)return;
+    if(video.currentTime/video.duration>=0.25&&!trackedVideo25.has(id)){trackedVideo25.add(id);recordPostActivity(id,'watch_25',Math.round(video.currentTime*1000));}
+  }
+  function trackVideoComplete(video){
+    const id=video.dataset.postId;if(!currentUser||!id||trackedVideoComplete.has(id))return;
+    trackedVideoComplete.add(id);recordPostActivity(id,'watch_complete',Math.round(video.duration*1000));
   }
   function filterExplore(value){
     const out=document.getElementById('discover-results');
@@ -254,7 +289,7 @@
     document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
     window.scrollTo({top:0,behavior:'smooth'});
     if(id==='feed') loadPosts('feed-list');
-    if(id==='watch') applyDataSaver();
+    if(id==='watch'){applyDataSaver();loadWatchVideos();}
   }
   function setAuthMode(mode){
     authMode=mode;
@@ -495,6 +530,17 @@
     preview.innerHTML='<img class="image-preview" src="'+postImagePreviewUrl+'" alt="Photo preview"><button class="remove-image" type="button" onclick="clearPostImage()">Remove photo</button>';
     preview.classList.remove('hidden');status.textContent='';
   }
+  function selectPostVideo(event){
+    const file=event.target.files?.[0],out=document.getElementById('post-video-preview'),status=document.getElementById('post-status');
+    selectedPostVideo=null;out.textContent='';
+    if(!file)return;
+    if(!['video/mp4','video/webm'].includes(file.type)){event.target.value='';status.textContent='Choose an MP4 or WebM video.';return;}
+    if(file.size>20*1024*1024){event.target.value='';status.textContent='Video is over 20 MB. Choose a smaller clip.';return;}
+    selectedPostVideo=file;document.getElementById('post-image').value='';selectedPostImage=null;
+    const preview=document.getElementById('post-image-preview');preview.innerHTML='';preview.classList.add('hidden');
+    out.textContent='Selected video: '+file.name+' ('+(file.size/1024/1024).toFixed(1)+' MB). Video will upload using your mobile data.';
+    status.textContent='';
+  }
   function clearPostImage(){
     selectedPostImage=null;
     if(postImagePreviewUrl){URL.revokeObjectURL(postImagePreviewUrl);postImagePreviewUrl=null;}
@@ -504,10 +550,17 @@
   async function createPost(){
     if(!currentUser){showPage('profile');document.getElementById('auth-status').textContent='Sign in to publish a post.';return;}
     const body=document.getElementById('post-body').value.trim(), status=document.getElementById('post-status'), button=document.getElementById('post-submit');
-    if(!body&&!selectedPostImage){status.textContent='Write something or choose a photo first.';return;}
+    if(!body&&!selectedPostImage&&!selectedPostVideo){status.textContent='Write something or choose media first.';return;}
     button.disabled=true;status.className='status';status.textContent='Publishing…';
-    let imageUrl=null, uploadedPath=null;
+    let imageUrl=null, videoUrl=null, uploadedPath=null;
     try{
+      if(selectedPostVideo){
+        const ext=selectedPostVideo.type==='video/webm'?'webm':'mp4';
+        uploadedPath=currentUser.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+        const {error:uploadError}=await db.storage.from('vybora-videos').upload(uploadedPath,selectedPostVideo,{cacheControl:'3600',contentType:selectedPostVideo.type,upsert:false});
+        if(uploadError)throw uploadError;
+        videoUrl=db.storage.from('vybora-videos').getPublicUrl(uploadedPath).data.publicUrl;
+      }
       if(selectedPostImage){
         const uploadFile=await compressImageForUpload(selectedPostImage);
         const ext=uploadFile.type==='image/png'?'png':uploadFile.type==='image/webp'?'webp':'jpg';
@@ -516,12 +569,12 @@
         if(uploadError)throw uploadError;
         imageUrl=db.storage.from('vybora-media').getPublicUrl(uploadedPath).data.publicUrl;
       }
-      const {error}=await db.from('vybora_posts').insert({user_id:currentUser.id,body,visibility:'public',image_url:imageUrl});
+      const {error}=await db.from('vybora_posts').insert({user_id:currentUser.id,body,visibility:'public',image_url:imageUrl,video_url:videoUrl,media_type:videoUrl?'video':imageUrl?'image':'text'});
       if(error){
-        if(uploadedPath)await db.storage.from('vybora-media').remove([uploadedPath]);
+        if(uploadedPath)await db.storage.from(selectedPostVideo?'vybora-videos':'vybora-media').remove([uploadedPath]);
         throw error;
       }
-      document.getElementById('post-body').value='';clearPostImage();status.textContent='Your post is live.';
+      document.getElementById('post-body').value='';clearPostImage();selectedPostVideo=null;document.getElementById('post-video').value='';document.getElementById('post-video-preview').textContent='';status.textContent='Your post is live.';
       await loadPosts('feed-list');await loadPosts('home-feed');
     }catch(error){status.className='status danger';status.textContent=error.message||'Could not publish this post.';}
     finally{button.disabled=false;}
@@ -536,7 +589,7 @@
     if(!append)target.innerHTML='<div class="empty">Loading posts…</div>';
     try{
       const from=state.offset,to=from+19;
-      const {data:posts,error}=await db.from('vybora_posts').select('id,user_id,body,image_url,created_at').eq('visibility','public').order('created_at',{ascending:false}).range(from,to);
+      const {data:posts,error}=await db.from('vybora_posts').select('id,user_id,body,image_url,video_url,media_type,created_at').eq('visibility','public').order('created_at',{ascending:false}).range(from,to);
       if(error)throw error;
       if(!append&&!posts?.length){target.innerHTML='<div class="empty">🌱<b>Your community starts here.</b>Be one of the first people to share a post on Vybora.</div>';return;}
       if(!posts?.length){const more=target.querySelector('.load-more-posts');if(more)more.remove();return;}
@@ -565,7 +618,7 @@
         const own=currentUser?.id===post.user_id, liked=likeRows.some(x=>x.post_id===post.id&&x.user_id===currentUser?.id);
         const likeCount=likeRows.filter(x=>x.post_id===post.id).length, commentCount=commentRows.filter(x=>x.post_id===post.id).length;
         const followButton=currentUser&&!own?'<button class="action-btn '+(followed.has(post.user_id)?'active':'')+'" onclick="toggleFollow(\''+post.user_id+'\',this)">'+(followed.has(post.user_id)?'Following':'Follow')+'</button>':'';
-        return '<article class="post" data-post-id="'+post.id+'"><div class="post-head"><button class="avatar" style="padding:0;border:0" data-user="'+post.user_id+'" onclick="openMemberProfile(this.dataset.user)">'+(profile.avatar_url?'<img src="'+escapeHtml(profile.avatar_url)+'" style="width:37px;height:37px;border-radius:50%;object-fit:cover" alt="">':escapeHtml(name.slice(0,1).toUpperCase()))+'</button><div style="flex:1;cursor:pointer" data-user="'+post.user_id+'" onclick="openMemberProfile(this.dataset.user)"><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div>'+followButton+'</div><div class="post-body">'+escapeHtml(post.body)+'</div>'+(post.image_url?'<img class="post-image" src="'+escapeHtml(post.image_url)+'" alt="Photo shared on Vybora" loading="lazy" decoding="async">':'')+'<div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\''+post.id+'\')">Delete</button>':'')+'</div><div class="post-actions"><button class="action-btn '+(liked?'active':'')+'" onclick="toggleLike(\''+post.id+'\',this)">'+(liked?'♥ Liked':'♡ Like')+' · '+likeCount+'</button><button class="action-btn" onclick="toggleComments(\''+post.id+'\')">Comments · '+commentCount+'</button></div><div id="comments-'+post.id+'" class="comment-box hidden"><div id="comment-list-'+post.id+'"></div>'+(currentUser?'<form class="comment-form" onsubmit="addComment(event,\''+post.id+'\')"><input id="comment-input-'+post.id+'" maxlength="1000" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form>':'<button class="linkbtn" onclick="showPage(\'profile\')">Sign in to comment</button>')+'</div></article>';
+        return '<article class="post" data-post-id="'+post.id+'"><div class="post-head"><button class="avatar" style="padding:0;border:0" data-user="'+post.user_id+'" onclick="openMemberProfile(this.dataset.user)">'+(profile.avatar_url?'<img src="'+escapeHtml(profile.avatar_url)+'" style="width:37px;height:37px;border-radius:50%;object-fit:cover" alt="">':escapeHtml(name.slice(0,1).toUpperCase()))+'</button><div style="flex:1;cursor:pointer" data-user="'+post.user_id+'" onclick="openMemberProfile(this.dataset.user)"><b>'+escapeHtml(name)+'</b><div class="muted">'+escapeHtml(handle)+' · '+escapeHtml(timeLabel(post.created_at))+'</div></div>'+followButton+'</div><div class="post-body">'+escapeHtml(post.body)+'</div>'+(post.image_url?'<img class="post-image" src="'+escapeHtml(post.image_url)+'" alt="Photo shared on Vybora" loading="lazy" decoding="async">':post.video_url?'<video class="post-image" controls playsinline preload="none" controlslist="nodownload"><source src="'+escapeHtml(post.video_url)+'" type="video/mp4"></video>':'')+'<div class="post-foot"><span>Vybora community</span>'+(own?'<button class="delete" onclick="deletePost(\''+post.id+'\')">Delete</button>':'')+'</div><div class="post-actions"><button class="action-btn '+(liked?'active':'')+'" onclick="toggleLike(\''+post.id+'\',this)">'+(liked?'♥ Liked':'♡ Like')+' · '+likeCount+'</button><button class="action-btn" onclick="toggleComments(\''+post.id+'\')">Comments · '+commentCount+'</button></div><div id="comments-'+post.id+'" class="comment-box hidden"><div id="comment-list-'+post.id+'"></div>'+(currentUser?'<form class="comment-form" onsubmit="addComment(event,\''+post.id+'\')"><input id="comment-input-'+post.id+'" maxlength="1000" placeholder="Write a comment…" required><button class="primary" type="submit">Send</button></form>':'<button class="linkbtn" onclick="showPage(\'profile\')">Sign in to comment</button>')+'</div></article>';
       }).join('');
       const oldMore=target.querySelector('.load-more-posts');if(oldMore)oldMore.remove();
       if(append)target.insertAdjacentHTML('beforeend',html);else target.innerHTML=html;
