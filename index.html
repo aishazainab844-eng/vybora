@@ -133,7 +133,9 @@
         <form id="joker-campaign-form" onsubmit="publishJokerCampaign(event)">
           <label for="joker-campaign-title">Campaign title</label><input id="joker-campaign-title" class="field" maxlength="140" required placeholder="e.g. New arrivals are here">
           <label for="joker-campaign-description">Description</label><textarea id="joker-campaign-description" class="field" maxlength="3000" required placeholder="Tell people what is being promoted…"></textarea>
-          <label for="joker-campaign-media">Image or video URL (optional)</label><input id="joker-campaign-media" class="field" type="url" placeholder="https://…">
+          <label for="joker-campaign-upload">Upload product photo or video from your phone</label><input id="joker-campaign-upload" class="field" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/webm">
+          <small class="muted">Photo up to 5 MB · Video up to 20 MB. Upload uses your mobile data.</small>
+          <label for="joker-campaign-media">Or paste an existing image/video URL (optional)</label><input id="joker-campaign-media" class="field" type="url" placeholder="https://…">
           <label for="joker-campaign-link">Joker Market destination URL (optional)</label><input id="joker-campaign-link" class="field" type="url" placeholder="https://…">
           <label for="joker-campaign-placement">Placement</label><select id="joker-campaign-placement" class="field"><option value="feed">Home feed</option><option value="watch">Watch</option><option value="discover">Discover</option><option value="challenge">Challenge</option></select>
           <button class="primary" id="joker-campaign-submit" type="submit">Publish campaign</button>
@@ -333,13 +335,33 @@
     const status=document.getElementById('joker-campaign-status'),button=document.getElementById('joker-campaign-submit');
     if(!currentUser||currentUser.app_metadata?.role!=='vybora_admin'){status.textContent='Owner access is required.';return;}
     const title=document.getElementById('joker-campaign-title').value.trim(),description=document.getElementById('joker-campaign-description').value.trim();
-    const media=document.getElementById('joker-campaign-media').value.trim(),destination=document.getElementById('joker-campaign-link').value.trim();
+    let media=document.getElementById('joker-campaign-media').value.trim(),uploadedBucket=null,uploadedPath=null;
+    const destination=document.getElementById('joker-campaign-link').value.trim(),file=document.getElementById('joker-campaign-upload').files?.[0];
     for(const url of [media,destination])if(url&&!/^https:\/\//i.test(url)){status.className='status danger';status.textContent='Use a secure https:// link.';return;}
-    button.disabled=true;status.className='status';status.textContent='Publishing…';
-    const {error}=await db.from('vybora_campaigns').insert({source:'joker_market',title,description,media_url:media||null,destination_url:destination||null,placement:document.getElementById('joker-campaign-placement').value,status:'active',created_by:currentUser.id,sponsored_label:'Official Joker Market'});
-    button.disabled=false;
-    if(error){status.className='status danger';status.textContent=error.message;return;}
-    document.getElementById('joker-campaign-form').reset();status.textContent='Campaign published.';await loadJokerCampaigns();
+    if(file){
+      const isVideo=['video/mp4','video/webm'].includes(file.type),isImage=['image/jpeg','image/png','image/webp'].includes(file.type);
+      if(!isVideo&&!isImage){status.className='status danger';status.textContent='Choose an MP4/WebM video or JPG/PNG/WebP photo.';return;}
+      if(isVideo&&file.size>20*1024*1024){status.className='status danger';status.textContent='Video must be 20 MB or smaller.';return;}
+      if(isImage&&file.size>5*1024*1024){status.className='status danger';status.textContent='Photo must be 5 MB or smaller.';return;}
+      if(media){status.className='status danger';status.textContent='Choose either a file upload or a media URL, not both.';return;}
+    }
+    button.disabled=true;status.className='status';status.textContent=file?'Uploading media…':'Publishing…';
+    try{
+      if(file){
+        uploadedBucket=['video/mp4','video/webm'].includes(file.type)?'vybora-videos':'vybora-media';
+        const ext=file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
+        uploadedPath=currentUser.id+'/joker-market-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+        const {error:uploadError}=await db.storage.from(uploadedBucket).upload(uploadedPath,file,{cacheControl:'3600',contentType:file.type,upsert:false});
+        if(uploadError)throw uploadError;
+        media=db.storage.from(uploadedBucket).getPublicUrl(uploadedPath).data.publicUrl;
+      }
+      const {error}=await db.from('vybora_campaigns').insert({source:'joker_market',title,description,media_url:media||null,destination_url:destination||null,placement:document.getElementById('joker-campaign-placement').value,status:'active',created_by:currentUser.id,sponsored_label:'Official Joker Market'});
+      if(error)throw error;
+      document.getElementById('joker-campaign-form').reset();status.className='status';status.textContent='Campaign published.';await loadJokerCampaigns();
+    }catch(error){
+      if(uploadedBucket&&uploadedPath)await db.storage.from(uploadedBucket).remove([uploadedPath]);
+      status.className='status danger';status.textContent=error.message||'Could not publish campaign.';
+    }finally{button.disabled=false;}
   }
   function showPage(id){
     document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
