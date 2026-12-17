@@ -257,7 +257,7 @@
   </nav>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
+
 <script>
   const VYBORA_SUPABASE_URL = "https://updzjpdmrpddoxoxaqso.supabase.co";
   const VYBORA_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdlI2d8HZXgQyPal7Jemgw_DHfmalAT";
@@ -267,8 +267,21 @@
   const VYBORA_MAX_VIDEO_BYTES = 500 * 1024 * 1024;
   // Current Supabase Free-plan ceiling. Raise this to 500 MB after upgrading Storage.
   const VYBORA_ACTIVE_VIDEO_BYTES = 50 * 1024 * 1024;
+  let tusLibraryPromise = null;
+  function ensureTusLibrary() {
+    if (window.tus && window.tus.Upload) return Promise.resolve();
+    if (tusLibraryPromise) return tusLibraryPromise;
+    tusLibraryPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js';
+      script.onload = () => window.tus && window.tus.Upload ? resolve() : reject(new Error('Video upload library did not start. Try again.'));
+      script.onerror = () => { tusLibraryPromise = null; reject(new Error('Video upload service could not load. Check your internet connection and try again.')); };
+      document.head.appendChild(script);
+    });
+    return tusLibraryPromise;
+  }
   async function uploadVideoResumable(bucketName, objectName, file, onProgress) {
-    if (!window.tus || !window.tus.Upload) throw new Error('Resumable upload library did not load. Refresh and try again.');
+    await ensureTusLibrary();
     const {data, error} = await db.auth.getSession();
     if (error) throw error;
     if (!data.session?.access_token) throw new Error('Please sign in again before uploading.');
