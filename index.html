@@ -584,6 +584,7 @@
     const wasLiked=button.classList.contains('active');button.disabled=true;
     const result=wasLiked?await db.from('vybora_post_likes').delete().eq('post_id',postId).eq('user_id',currentUser.id):await db.from('vybora_post_likes').insert({post_id:postId,user_id:currentUser.id});
     button.disabled=false;if(result.error){alert(result.error.message);return;}
+    if(!wasLiked)recordPostActivity(postId,'like');
     await loadPosts(document.getElementById('feed-list').closest('.page').classList.contains('active')?'feed-list':'home-feed');
   }
   async function toggleFollow(userId,button){
@@ -591,6 +592,7 @@
     const following=button.classList.contains('active');button.disabled=true;
     const result=following?await db.from('vybora_follows').delete().eq('follower_id',currentUser.id).eq('following_id',userId):await db.from('vybora_follows').insert({follower_id:currentUser.id,following_id:userId});
     button.disabled=false;if(result.error){alert(result.error.message);return;}
+    if(!following){const postId=button.closest('.post')?.dataset.postId;if(postId)recordPostActivity(postId,'follow');}
     button.classList.toggle('active',!following);button.textContent=following?'Follow':'Following';
   }
   async function toggleComments(postId){
@@ -607,7 +609,7 @@
     event.preventDefault();if(!currentUser){showPage('profile');return;}
     const input=document.getElementById('comment-input-'+postId),body=input.value.trim();if(!body)return;
     const {error}=await db.from('vybora_comments').insert({post_id:postId,user_id:currentUser.id,body});
-    if(error){alert(error.message);return;}input.value='';
+    if(error){alert(error.message);return;}recordPostActivity(postId,'comment');input.value='';
     const box=document.getElementById('comments-'+postId);box.classList.add('hidden');await toggleComments(postId);
     await loadPosts('feed-list');await loadPosts('home-feed');
   }
