@@ -256,12 +256,12 @@
     <button class="nav" data-page="profile" onclick="showPage('profile')"><span>☺</span>Profile</button>
   </nav>
 </div>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js"></script>
+
 
 <script>
   const VYBORA_SUPABASE_URL = "https://updzjpdmrpddoxoxaqso.supabase.co";
   const VYBORA_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdlI2d8HZXgQyPal7Jemgw_DHfmalAT";
-  const db = window.supabase.createClient(VYBORA_SUPABASE_URL, VYBORA_SUPABASE_PUBLISHABLE_KEY);
+  let db = null;
   // Video uploads are prepared for files up to 500 MB. Actual acceptance is also
   // controlled by the Supabase project's global and bucket file-size limits.
   const VYBORA_MAX_VIDEO_BYTES = 500 * 1024 * 1024;
@@ -909,14 +909,50 @@
     button.style.borderColor=correct?'#269b68':'#d66b6b';
     document.getElementById('quiz-result').textContent=correct?'Correct! Mars is known as the Red Planet.':'Not quite. Try again!';
   }
-  db.auth.onAuthStateChange((event,session)=>{
-    currentUser=session?.user||null;
-    if(currentUser){setTimeout(async()=>{try{await ensureProfile(currentUser);showSignedIn();}catch(error){console.warn(error.message);}},0);}
-    else showSignedOut();
-  });
-  refreshSession();
-  loadStories();
-  applyDataSaver();
+  async function startVybroaBackend(){
+    const feed=document.getElementById('watch-feed');
+    if(feed)feed.innerHTML='<div class="empty">Connecting to Vybroa…</div>';
+    const sources=[
+      'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js',
+      'https://unpkg.com/@supabase/supabase-js@2.57.0/dist/umd/supabase.js'
+    ];
+    let loaded=false;
+    for(const src of sources){
+      try{
+        await new Promise((resolve,reject)=>{
+          const script=document.createElement('script');
+          let settled=false;
+          const finish=(ok)=>{if(settled)return;settled=true;clearTimeout(timer);ok?resolve():reject(new Error('Could not load connection library'));};
+          const timer=setTimeout(()=>finish(false),8000);
+          script.src=src;script.async=true;
+          script.onload=()=>finish(!!(window.supabase&&window.supabase.createClient));
+          script.onerror=()=>finish(false);
+          document.head.appendChild(script);
+        });
+        if(window.supabase&&window.supabase.createClient){loaded=true;break;}
+      }catch(error){console.warn('Vybroa connection source failed:',src);}
+    }
+    if(!loaded){
+      if(feed)feed.innerHTML='<div class="empty"><b>Vybroa is open, but the connection is slow.</b>Community, sign-in and videos need an internet connection. <button class="smallbtn" onclick="startVybroaBackend()">Try connection again</button></div>';
+      return;
+    }
+    try{
+      db=window.supabase.createClient(VYBORA_SUPABASE_URL,VYBORA_SUPABASE_PUBLISHABLE_KEY);
+      db.auth.onAuthStateChange((event,session)=>{
+        currentUser=session?.user||null;
+        if(currentUser){setTimeout(async()=>{try{await ensureProfile(currentUser);showSignedIn();}catch(error){console.warn(error.message);}},0);}
+        else showSignedOut();
+      });
+      await refreshSession();
+      await loadStories();
+      applyDataSaver();
+      if(document.getElementById('watch')?.classList.contains('active'))await loadWatchVideos();
+    }catch(error){
+      console.warn('Vybroa startup:',error.message);
+      if(feed)feed.innerHTML='<div class="empty"><b>Vybroa opened, but could not connect.</b>Please check your internet and try again. <button class="smallbtn" onclick="startVybroaBackend()">Try again</button></div>';
+    }
+  }
+  startVybroaBackend();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Vybora offline support:', error));
