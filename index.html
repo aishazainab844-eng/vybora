@@ -99,7 +99,20 @@
 
     <section id="clubs" class="page"><div class="section-head"><h2>Vybora Clubs</h2></div><div class="tiles"><div class="tile"><span class="emoji">⚽</span><strong>Football</strong><small>Talk matches & teams</small></div><div class="tile"><span class="emoji">🎵</span><strong>Music</strong><small>Share what you listen to</small></div><div class="tile"><span class="emoji">👟</span><strong>Fashion</strong><small>Style and trends</small></div><div class="tile"><span class="emoji">💻</span><strong>Technology</strong><small>Ideas and discoveries</small></div></div><div class="notice">Club joining, member posts and moderation tools are planned for the next build stage.</div></section>
 
-    <section id="discover" class="page"><div class="section-head"><h2>Discover</h2></div><div class="empty">✨<b>Discover creators and communities.</b>Search and recommendations will be added after the first social features are tested.</div></section>
+    <section id="discover" class="page">
+      <div class="section-head"><h2>Explore Vybora</h2><span class="muted">Find your interests</span></div>
+      <div class="panel"><label for="discover-search">Search Vybora</label><input id="discover-search" class="field" placeholder="Search creators, topics and communities…" oninput="filterExplore(this.value)"><div id="discover-results" class="muted">Search and discovery are being connected.</div></div>
+      <div class="section-head"><h2>Explore categories</h2></div>
+      <div class="tiles">
+        <button class="tile" onclick="showPage('clubs')"><span class="emoji">⚽</span><strong>Sports</strong><small>Teams and match talk</small></button>
+        <button class="tile" onclick="showPage('clubs')"><span class="emoji">🎵</span><strong>Music</strong><small>Artists and sounds</small></button>
+        <button class="tile" onclick="showPage('clubs')"><span class="emoji">👟</span><strong>Fashion</strong><small>Style and trends</small></button>
+        <button class="tile" onclick="showPage('clubs')"><span class="emoji">💻</span><strong>Technology</strong><small>Ideas and discoveries</small></button>
+        <button class="tile" onclick="showPage('play')"><span class="emoji">🧩</span><strong>Play</strong><small>Quizzes and puzzles</small></button>
+        <button class="tile" onclick="showPage('joker-tv')"><span class="emoji">🛍️</span><strong>Joker Market TV</strong><small>Official partner channel</small></button>
+      </div>
+      <div class="notice">Creator search, trending topics and personalised recommendations will be added in a later build.</div>
+    </section>
 
     <section id="profile" class="page">
       <div class="section-head"><h2>Your Vybora account</h2><span class="muted">Secure sign-in</span></div>
@@ -130,8 +143,8 @@
   <nav class="bottom" aria-label="Main navigation">
     <button class="nav active" data-page="home" onclick="showPage('home')"><span>⌂</span>Home</button>
     <button class="nav" data-page="watch" onclick="showPage('watch')"><span>▶</span>Watch</button>
-    <button class="nav" data-page="play" onclick="showPage('play')"><span>🧩</span>Play</button>
-    <button class="nav" data-page="clubs" onclick="showPage('clubs')"><span>◎</span>Clubs</button>
+    <button class="nav" data-page="feed" onclick="showPage('feed')"><span>＋</span>Create</button>
+    <button class="nav" data-page="discover" onclick="showPage('discover')"><span>⌕</span>Explore</button>
     <button class="nav" data-page="profile" onclick="showPage('profile')"><span>☺</span>Profile</button>
   </nav>
 </div>
@@ -142,6 +155,10 @@
   const db = window.supabase.createClient(VYBORA_SUPABASE_URL, VYBORA_SUPABASE_PUBLISHABLE_KEY);
   let currentUser = null, currentProfile = null, authMode = 'signin';
 
+  function filterExplore(value){
+    const out=document.getElementById('discover-results');
+    if(out) out.textContent=value.trim()?'Search will be available when creator and topic indexing is connected.':'Search creators, topics and communities.';
+  }
   function showPage(id){
     document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===id));
     document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.page===id));
