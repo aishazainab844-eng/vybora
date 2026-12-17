@@ -60,6 +60,7 @@
     .whitebtn{background:#f4f1ff;color:#44358f}
     ::placeholder{color:#858797}
     .post-image{display:block;width:100%;max-height:520px;object-fit:contain;background:#10121a;border-radius:14px;margin:10px 0}.image-preview{max-width:100%;max-height:240px;border-radius:12px;display:block;margin:8px 0}.remove-image{border:0;background:transparent;color:#c7c4ff;padding:5px 0;font-size:12px}
+    .story-viewer{position:fixed;inset:0;z-index:20;background:#050509f5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;color:#fff}.story-viewer.hidden{display:none}.story-progress{height:3px;background:#ffffff55;width:min(420px,100%);margin:0 auto 14px}.story-progress span{display:block;height:100%;width:100%;background:#fff}.story-owner{width:min(420px,100%);font-weight:800;margin-bottom:12px}.story-viewer img{max-width:min(420px,100%);max-height:70vh;object-fit:contain;border-radius:12px}.story-caption{width:min(420px,100%);padding:12px 2px;text-align:center}.story-close{position:absolute;top:22px;right:22px;border:0;background:#ffffff22;color:#fff;border-radius:50%;width:38px;height:38px}.story-view-actions{display:flex;gap:12px;margin-top:12px}
   </style>
 </head>
 <body>
@@ -71,13 +72,15 @@
   <main>
     <section id="home" class="page active">
       <div class="welcome"><div><div class="eyebrow">YOUR SOCIAL WORLD</div><h1>What's happening?</h1><p>See what your people are sharing.</p></div><button class="smallbtn" onclick="showPage('discover')">Explore</button></div>
-      <div class="stories" aria-label="Stories">
-        <button class="story add" onclick="showPage('profile')"><div class="story-ring"><span>＋</span></div>Your story</button>
-        <button class="story" onclick="showPage('watch')"><div class="story-ring"><span>🎬</span></div>Creators</button>
-        <button class="story" onclick="showPage('clubs')"><div class="story-ring"><span>⚽</span></div>Football</button>
-        <button class="story" onclick="showPage('clubs')"><div class="story-ring"><span>🎵</span></div>Music</button>
-        <button class="story" onclick="showPage('clubs')"><div class="story-ring"><span>👟</span></div>Style</button>
-        <button class="story" onclick="showPage('joker-tv')"><div class="story-ring"><span>🛍️</span></div>Joker TV</button>
+      <div id="stories-list" class="stories" aria-label="Stories"><button class="story add" onclick="startStory()"><div class="story-ring"><span>＋</span></div>Your story</button></div>
+      <input id="story-file" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" onchange="publishStory(event)">
+      <div id="story-viewer" class="story-viewer hidden" role="dialog" aria-modal="true" aria-label="Story viewer">
+        <button class="story-close" onclick="closeStory()" aria-label="Close story">✕</button>
+        <div class="story-progress"><span id="story-progress-bar"></span></div>
+        <div id="story-owner" class="story-owner"></div>
+        <img id="story-view-image" alt="Vybora story">
+        <div id="story-view-caption" class="story-caption"></div>
+        <div class="story-view-actions"><button class="smallbtn" onclick="previousStory()">Previous</button><button class="smallbtn" onclick="nextStory()">Next</button></div>
       </div>
       <div class="quick-create"><div class="avatar">V</div><button onclick="showPage('feed')">Share something with your community…</button></div>
       <div class="section-head"><h2>Explore Vybora</h2><span class="muted">A little of everything</span></div>
@@ -185,7 +188,7 @@
   const VYBORA_SUPABASE_URL = "https://updzjpdmrpddoxoxaqso.supabase.co";
   const VYBORA_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdlI2d8HZXgQyPal7Jemgw_DHfmalAT";
   const db = window.supabase.createClient(VYBORA_SUPABASE_URL, VYBORA_SUPABASE_PUBLISHABLE_KEY);
-  let currentUser = null, currentProfile = null, authMode = 'signin', selectedPostImage = null, postImagePreviewUrl = null;
+  let currentUser = null, currentProfile = null, authMode = 'signin', selectedPostImage = null, postImagePreviewUrl = null, activeStories = [], activeStoryIndex = 0;
 
   function filterExplore(value){
     const out=document.getElementById('discover-results');
@@ -259,7 +262,7 @@
       currentUser=data.session?.user||null;
       if(currentUser){await ensureProfile(currentUser);showSignedIn();}
       else showSignedOut();
-      await loadPosts('home-feed');
+      await loadPosts('home-feed'); await loadStories();
     }catch(error){console.warn('Vybora session:',error.message);}
   }
   function showSignedIn(){
@@ -296,6 +299,54 @@
     if(error){status.className='status danger';status.textContent=error.message;return;}
     currentProfile=data;showSignedIn();status.textContent='Profile saved.';
   }
+  async function loadStories(){
+    const host=document.getElementById('stories-list'); if(!host)return;
+    const {data,error}=await db.from('vybora_stories').select('id,user_id,media_url,caption,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:false}).limit(50);
+    if(error){host.innerHTML='<span class="muted">Stories are temporarily unavailable.</span>';return;}
+    const ownButton='<button class="story add" onclick="startStory()"><div class="story-ring"><span>＋</span></div>Your story</button>';
+    if(!data?.length){host.innerHTML=ownButton;return;}
+    const ids=[...new Set(data.map(x=>x.user_id))];
+    const {data:profiles}=await db.from('vybora_profiles').select('id,display_name,username').in('id',ids);
+    const people=new Map((profiles||[]).map(p=>[p.id,p]));
+    activeStories=data.map(story=>({...story,profile:people.get(story.user_id)||{}}));
+    host.innerHTML=ownButton+activeStories.map((story,index)=>{
+      const name=story.profile.display_name||'Vybora member';
+      return '<button class="story" onclick="openStory('+index+')"><div class="story-ring"><span>'+escapeHtml(name.slice(0,1).toUpperCase())+'</span></div>'+escapeHtml(name.slice(0,12))+'</button>';
+    }).join('');
+  }
+  function startStory(){
+    if(!currentUser){showPage('profile');document.getElementById('auth-status').textContent='Sign in to share a story.';return;}
+    document.getElementById('story-file').click();
+  }
+  async function publishStory(event){
+    const file=event.target.files?.[0]; event.target.value=''; if(!file)return;
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)){alert('Choose a JPG, PNG or WebP photo.');return;}
+    if(file.size>5*1024*1024){alert('Story photos must be 5 MB or smaller.');return;}
+    let path=null;
+    try{
+      const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+      path=currentUser.id+'/story-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
+      const {error:uploadError}=await db.storage.from('vybora-media').upload(path,file,{cacheControl:'3600',contentType:file.type,upsert:false});
+      if(uploadError)throw uploadError;
+      const mediaUrl=db.storage.from('vybora-media').getPublicUrl(path).data.publicUrl;
+      const {error}=await db.from('vybora_stories').insert({user_id:currentUser.id,media_url:mediaUrl,media_path:path,caption:'',expires_at:new Date(Date.now()+24*60*60*1000).toISOString()});
+      if(error){await db.storage.from('vybora-media').remove([path]);throw error;}
+      await loadStories();
+    }catch(error){alert(error.message||'Could not publish story.');}
+  }
+  function openStory(index){
+    activeStoryIndex=index;showStoryAtIndex();
+    document.getElementById('story-viewer').classList.remove('hidden');
+  }
+  function showStoryAtIndex(){
+    const story=activeStories[activeStoryIndex];if(!story)return closeStory();
+    document.getElementById('story-owner').textContent=(story.profile.display_name||'Vybora member')+' · '+timeLabel(story.created_at);
+    document.getElementById('story-view-image').src=story.media_url;
+    document.getElementById('story-view-caption').textContent=story.caption||'';
+  }
+  function nextStory(){if(activeStoryIndex<activeStories.length-1){activeStoryIndex++;showStoryAtIndex();}else closeStory();}
+  function previousStory(){if(activeStoryIndex>0){activeStoryIndex--;showStoryAtIndex();}}
+  function closeStory(){document.getElementById('story-viewer').classList.add('hidden');document.getElementById('story-view-image').removeAttribute('src');}
   function previewPostImage(event){
     const file=event.target.files?.[0], preview=document.getElementById('post-image-preview'), status=document.getElementById('post-status');
     selectedPostImage=null;
@@ -415,6 +466,7 @@
     else showSignedOut();
   });
   refreshSession();
+  loadStories();
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('./sw.js').catch(error => console.warn('Vybora offline support:', error));
