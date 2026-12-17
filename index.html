@@ -65,6 +65,7 @@
     .data-saver{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;margin:12px 0;background:#fafaff}.switch{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:800}.switch input{width:19px;height:19px;accent-color:var(--purple)}.image-preview{max-width:100%;max-height:240px;border-radius:12px;display:block;margin:8px 0}.remove-image{border:0;background:transparent;color:#c7c4ff;padding:5px 0;font-size:12px}
     .profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0;padding:13px 6px;border:1px solid var(--line);border-radius:14px;text-align:center}.profile-stats b,.profile-stats span{display:block}.profile-stats b{font-size:18px}.profile-stats span{font-size:11px;color:var(--muted)}#profile-avatar{overflow:hidden}#profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
     .story-viewer{position:fixed;inset:0;z-index:20;background:#050509f5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;color:#fff}.story-viewer.hidden{display:none}.story-progress{height:3px;background:#ffffff55;width:min(420px,100%);margin:0 auto 14px}.story-progress span{display:block;height:100%;width:100%;background:#fff}.story-owner{width:min(420px,100%);font-weight:800;margin-bottom:12px}.story-viewer img{max-width:min(420px,100%);max-height:70vh;object-fit:contain;border-radius:12px}.story-caption{width:min(420px,100%);padding:12px 2px;text-align:center}.story-close{position:absolute;top:22px;right:22px;border:0;background:#ffffff22;color:#fff;border-radius:50%;width:38px;height:38px}.story-view-actions{display:flex;gap:12px;margin-top:12px}
+    .watch-page{padding:0 12px 16px}.watch-topbar{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 4px;background:#fff}.watch-topbar b{font-size:17px}.watch-topbar span{font-size:11px;color:var(--muted)}.watch-enter{border:0;border-radius:20px;padding:8px 12px;background:var(--ink);color:#fff;font-weight:700;font-size:12px}.originals-feature{border-radius:18px;padding:19px;color:#fff;background:linear-gradient(135deg,#17162f,#4b3b9e 58%,#246b88);min-height:155px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;margin:4px 0 12px}.originals-kicker{font-size:10px;letter-spacing:2px;font-weight:800;color:#d8d4ff}.originals-title{font-size:25px;font-weight:950;letter-spacing:1px;margin-top:5px}.originals-feature p{margin:4px 0 10px;font-size:13px;color:#f0edff}.originals-coming{font-size:11px;border:1px solid #ffffff66;border-radius:20px;padding:5px 10px}.watch-data-saver{margin:8px 0 12px}.watch-feed{display:flex;flex-direction:column;gap:12px}.watch-video-card{scroll-margin-top:58px;min-height:72vh;display:flex;flex-direction:column;justify-content:flex-start;scroll-snap-align:start}.watch-player{display:block;width:100%;max-height:72vh;aspect-ratio:9/16;object-fit:contain;background:#08080c;border-radius:14px;margin:10px 0}.watch-video-card .post-body{margin:8px 0}.watch-video-card .post-head{min-height:40px}
   </style>
 </head>
 <body>
@@ -74,7 +75,7 @@
     <div class="header-actions"><span id="user-chip" class="muted"></span><button id="auth-open" class="smallbtn primary" onclick="showPage('profile')">Sign in</button></div>
   </header>
   <main>
-    <section id="home" class="page active">
+    <section id="home" class="page">
       <div class="welcome"><div><div class="eyebrow">YOUR SOCIAL WORLD</div><h1>What's happening?</h1><p>See what your people are sharing.</p></div><button class="smallbtn" onclick="showPage('discover')">Explore</button></div>
       <div id="stories-list" class="stories" aria-label="Stories"><button class="story add" onclick="startStory()"><div class="story-ring"><span>＋</span></div>Your story</button></div>
       <input id="story-file" class="hidden" type="file" accept="image/jpeg,image/png,image/webp" onchange="publishStory(event)">
@@ -123,12 +124,17 @@
       <div id="feed-list"><div class="empty">Loading posts…</div></div>
     </section>
 
-    <section id="watch" class="page">
-      <div class="section-head"><h2>Watch</h2><span class="muted">Videos for you</span></div>
+    <section id="watch" class="page active watch-page">
+      <div class="watch-topbar"><b>Vybroa Watch</b><span>Swipe up for more</span><button class="watch-enter" onclick="showPage('home')">Enter app</button></div>
+      <div class="originals-feature">
+        <div class="originals-kicker">VYBROA STUDIOS PRESENTS</div>
+        <div class="originals-title">VYBROA ORIGINALS</div>
+        <p>Exclusive stories and series made for Vybroa.</p>
+        <span class="originals-coming">First episode coming soon</span>
+      </div>
       <div class="watch-tabs"><button id="watch-tab-foryou" class="selected" onclick="setWatchTab('foryou',this)">For you</button><button id="watch-tab-following" onclick="setWatchTab('following',this)">Following</button></div>
-      <div class="data-saver"><div><b>Data Saver</b><div class="muted">Use less mobile data. Videos will not autoplay.</div></div><label class="switch"><input id="data-saver-toggle" type="checkbox" onchange="setDataSaver(this.checked)"><span>On</span></label></div>
-      <div class="notice">Videos play only when you press play. Data Saver is on by default; videos do not preload while it is enabled.</div>
-      <div id="watch-feed"><div class="empty">Loading creator videos…</div></div>
+      <div class="data-saver watch-data-saver"><div><b>Data Saver</b><div class="muted">Videos play when you tap Play. No autoplay or preloading.</div></div><label class="switch"><input id="data-saver-toggle" type="checkbox" onchange="setDataSaver(this.checked)"><span>On</span></label></div>
+      <div id="watch-feed" class="watch-feed"><div class="empty">Loading creator videos…</div></div>
     </section>
 
     <section id="joker-tv" class="page">
@@ -209,8 +215,8 @@
   </main>
   <footer>Vybora · Play. Connect. Create. Earn.</footer>
   <nav class="bottom" aria-label="Main navigation">
-    <button class="nav active" data-page="home" onclick="showPage('home')"><span>⌂</span>Home</button>
-    <button class="nav" data-page="watch" onclick="showPage('watch')"><span>▶</span>Watch</button>
+    <button class="nav" data-page="home" onclick="showPage('home')"><span>⌂</span>Home</button>
+    <button class="nav active" data-page="watch" onclick="showPage('watch')"><span>▶</span>Watch</button>
     <button class="nav" data-page="feed" onclick="showPage('feed')"><span>＋</span>Create</button>
     <button class="nav" data-page="discover" onclick="showPage('discover')"><span>⌕</span>Explore</button>
     <button class="nav" data-page="profile" onclick="showPage('profile')"><span>☺</span>Profile</button>
