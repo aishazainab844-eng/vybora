@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#635bdb">
+  <meta name="theme-color" content="#08090d">
   <meta name="description" content="Vybora — Play. Connect. Create. Earn.">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/vybora-icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/vybora-icon.svg">
@@ -31,6 +31,34 @@
     .bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(780px,100%);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom));z-index:6}.nav{border:0;background:transparent;color:#85869a;font-size:10px;padding:4px 0;display:grid;justify-items:center;gap:2px}.nav span{font-size:19px}.nav.active{color:var(--purple);font-weight:850}
     footer{text-align:center;color:#a0a0ae;font-size:11px;padding:20px}.hidden{display:none!important}
     @media(min-width:600px){main{padding:25px}.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+    /* Vybora dark theme */
+    :root{color-scheme:dark;--ink:#f4f4f7;--muted:#a0a2b2;--purple:#9b8cff;--blue:#6b9cff;--pale:#211d35;--line:#292a35;--bg:#08090d;--green:#55d6a0}
+    body{background:#08090d;color:#f4f4f7}
+    .app{background:#101116;box-shadow:0 0 35px #0008}
+    header,.bottom{background:#101116ed;border-color:#292a35}
+    .smallbtn,.tile,.composer,.post,.panel,.question,.answer,.field,.comment-form input{background:#171820;color:#f4f4f7;border-color:#30313e}
+    .smallbtn.primary,.primary{background:#7665e8;color:#fff;border-color:#7665e8}
+    .welcome p,.muted,.post-foot,.action-btn{color:#a0a2b2}
+    .tile small,.joker p{color:#c5c6d2}
+    .stories .story{color:#e8e8ef}
+    .story-ring span,.avatar,.quick-create .avatar{background:#252238;color:#c5baff;border-color:#101116}
+    .story.add .story-ring{background:#343044}
+    .quick-create{background:#171820;border-color:#30313e}
+    .quick-create button{background:#242530;color:#b7b8c6}
+    .watch-tabs button{background:#171820;color:#e8e8ef;border-color:#30313e}
+    .watch-tabs button.selected{background:#7665e8;color:#fff;border-color:#7665e8}
+    .video-preview{background:linear-gradient(145deg,#171522,#44358f 55%,#174b68)}
+    .notice{background:#1b1930;border-color:#373052;color:#d0caff}
+    .answer:focus,.answer:hover{border-color:#9b8cff;background:#211d35}
+    .field{outline-color:#9b8cff}
+    .linkbtn{color:#aa9cff}
+    .nav{color:#9294a5}.nav.active{color:#aa9cff}
+    .delete{color:#ff8b9b}
+    .status{color:#55d6a0}
+    .empty{color:#a0a2b2}.empty b{color:#f4f4f7}
+    footer{color:#777988}
+    .whitebtn{background:#f4f1ff;color:#44358f}
+    ::placeholder{color:#858797}
   </style>
 </head>
 <body>
