@@ -211,10 +211,39 @@
   </nav>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4.3.1/dist/tus.min.js"></script>
 <script>
   const VYBORA_SUPABASE_URL = "https://updzjpdmrpddoxoxaqso.supabase.co";
   const VYBORA_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_SdlI2d8HZXgQyPal7Jemgw_DHfmalAT";
   const db = window.supabase.createClient(VYBORA_SUPABASE_URL, VYBORA_SUPABASE_PUBLISHABLE_KEY);
+  // Video uploads are prepared for files up to 500 MB. Actual acceptance is also
+  // controlled by the Supabase project's global and bucket file-size limits.
+  const VYBORA_MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+  async function uploadVideoResumable(bucketName, objectName, file, onProgress) {
+    if (!window.tus || !window.tus.Upload) throw new Error('Resumable upload library did not load. Refresh and try again.');
+    const {data, error} = await db.auth.getSession();
+    if (error) throw error;
+    if (!data.session?.access_token) throw new Error('Please sign in again before uploading.');
+    return new Promise((resolve, reject) => {
+      const upload = new window.tus.Upload(file, {
+        endpoint: VYBORA_SUPABASE_URL + '/storage/v1/upload/resumable',
+        retryDelays: [0, 3000, 5000, 10000, 20000],
+        headers: {authorization: 'Bearer ' + data.session.access_token, apikey: VYBORA_SUPABASE_PUBLISHABLE_KEY},
+        metadata: {bucketName, objectName, contentType: file.type, cacheControl: '3600'},
+        chunkSize: 6 * 1024 * 1024,
+        uploadDataDuringCreation: true,
+        onError: reject,
+        onProgress: (bytesUploaded, bytesTotal) => {
+          if (onProgress) onProgress(Math.round(bytesUploaded / bytesTotal * 100), bytesUploaded, bytesTotal);
+        },
+        onSuccess: () => resolve()
+      });
+      upload.findPreviousUploads().then(previous => {
+        if (previous.length) upload.resumeFromPreviousUpload(previous[0]);
+        upload.start();
+      }).catch(reject);
+    });
+  }
   let currentUser = null, currentProfile = null, authMode = 'signin', selectedPostImage = null, selectedPostVideo = null, postImagePreviewUrl = null, activeStories = [], activeStoryIndex = 0;
   let dataSaver = localStorage.getItem('vybora-data-saver') !== 'off';
 
@@ -341,18 +370,19 @@
     if(file){
       const isVideo=['video/mp4','video/webm'].includes(file.type),isImage=['image/jpeg','image/png','image/webp'].includes(file.type);
       if(!isVideo&&!isImage){status.className='status danger';status.textContent='Choose an MP4/WebM video or JPG/PNG/WebP photo.';return;}
-      if(isVideo&&file.size>20*1024*1024){status.className='status danger';status.textContent='Video must be 20 MB or smaller.';return;}
+      if(isVideo&&file.size>VYBORA_MAX_VIDEO_BYTES){status.className='status danger';status.textContent='Video must be 500 MB or smaller.';return;}
       if(isImage&&file.size>5*1024*1024){status.className='status danger';status.textContent='Photo must be 5 MB or smaller.';return;}
       if(media){status.className='status danger';status.textContent='Choose either a file upload or a media URL, not both.';return;}
     }
     button.disabled=true;status.className='status';status.textContent=file?'Uploading media…':'Publishing…';
     try{
       if(file){
-        uploadedBucket=['video/mp4','video/webm'].includes(file.type)?'vybora-videos':'vybora-media';
+        const campaignIsVideo=['video/mp4','video/webm'].includes(file.type);
+        uploadedBucket=campaignIsVideo?'vybora-videos':'vybora-media';
         const ext=file.name.split('.').pop().toLowerCase().replace(/[^a-z0-9]/g,'')||'bin';
         uploadedPath=currentUser.id+'/joker-market-'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
-        const {error:uploadError}=await db.storage.from(uploadedBucket).upload(uploadedPath,file,{cacheControl:'3600',contentType:file.type,upsert:false});
-        if(uploadError)throw uploadError;
+        if(campaignIsVideo){await uploadVideoResumable(uploadedBucket,uploadedPath,file,(pct)=>{status.textContent='Uploading video: '+pct+'%';});}
+        else {const {error:uploadError}=await db.storage.from(uploadedBucket).upload(uploadedPath,file,{cacheControl:'3600',contentType:file.type,upsert:false});if(uploadError)throw uploadError;}
         media=db.storage.from(uploadedBucket).getPublicUrl(uploadedPath).data.publicUrl;
       }
       const {error}=await db.from('vybora_campaigns').insert({source:'joker_market',title,description,media_url:media||null,destination_url:destination||null,placement:document.getElementById('joker-campaign-placement').value,status:'active',created_by:currentUser.id,sponsored_label:'Official Joker Market'});
@@ -614,7 +644,7 @@
     selectedPostVideo=null;out.textContent='';
     if(!file)return;
     if(!['video/mp4','video/webm'].includes(file.type)){event.target.value='';status.textContent='Choose an MP4 or WebM video.';return;}
-    if(file.size>20*1024*1024){event.target.value='';status.textContent='Video is over 20 MB. Choose a smaller clip.';return;}
+    if(file.size>VYBORA_MAX_VIDEO_BYTES){event.target.value='';status.textContent='Video is over 500 MB. Choose a smaller clip.';return;}
     selectedPostVideo=file;document.getElementById('post-image').value='';selectedPostImage=null;
     const preview=document.getElementById('post-image-preview');preview.innerHTML='';preview.classList.add('hidden');
     out.textContent='Selected video: '+file.name+' ('+(file.size/1024/1024).toFixed(1)+' MB). Video will upload using your mobile data.';
@@ -636,8 +666,7 @@
       if(selectedPostVideo){
         const ext=selectedPostVideo.type==='video/webm'?'webm':'mp4';
         uploadedPath=currentUser.id+'/'+Date.now()+'-'+Math.random().toString(36).slice(2)+'.'+ext;
-        const {error:uploadError}=await db.storage.from('vybora-videos').upload(uploadedPath,selectedPostVideo,{cacheControl:'3600',contentType:selectedPostVideo.type,upsert:false});
-        if(uploadError)throw uploadError;
+        await uploadVideoResumable('vybora-videos',uploadedPath,selectedPostVideo,(pct)=>{status.textContent='Uploading video: '+pct+'% — keep Vybroa open.';});
         videoUrl=db.storage.from('vybora-videos').getPublicUrl(uploadedPath).data.publicUrl;
       }
       if(selectedPostImage){
