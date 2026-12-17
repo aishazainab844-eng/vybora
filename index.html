@@ -66,6 +66,7 @@
     .profile-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0;padding:13px 6px;border:1px solid var(--line);border-radius:14px;text-align:center}.profile-stats b,.profile-stats span{display:block}.profile-stats b{font-size:18px}.profile-stats span{font-size:11px;color:var(--muted)}#profile-avatar{overflow:hidden}#profile-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
     .story-viewer{position:fixed;inset:0;z-index:20;background:#050509f5;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;color:#fff}.story-viewer.hidden{display:none}.story-progress{height:3px;background:#ffffff55;width:min(420px,100%);margin:0 auto 14px}.story-progress span{display:block;height:100%;width:100%;background:#fff}.story-owner{width:min(420px,100%);font-weight:800;margin-bottom:12px}.story-viewer img{max-width:min(420px,100%);max-height:70vh;object-fit:contain;border-radius:12px}.story-caption{width:min(420px,100%);padding:12px 2px;text-align:center}.story-close{position:absolute;top:22px;right:22px;border:0;background:#ffffff22;color:#fff;border-radius:50%;width:38px;height:38px}.story-view-actions{display:flex;gap:12px;margin-top:12px}
     .watch-page{padding:0 12px 16px}.watch-topbar{position:sticky;top:0;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 4px;background:#fff}.watch-topbar b{font-size:17px}.watch-topbar span{font-size:11px;color:var(--muted)}.watch-enter{border:0;border-radius:20px;padding:8px 12px;background:var(--ink);color:#fff;font-weight:700;font-size:12px}.originals-feature{border-radius:18px;padding:19px;color:#fff;background:linear-gradient(135deg,#17162f,#4b3b9e 58%,#246b88);min-height:155px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;margin:4px 0 12px}.originals-kicker{font-size:10px;letter-spacing:2px;font-weight:800;color:#d8d4ff}.originals-title{font-size:25px;font-weight:950;letter-spacing:1px;margin-top:5px}.originals-feature p{margin:4px 0 10px;font-size:13px;color:#f0edff}.originals-coming{font-size:11px;border:1px solid #ffffff66;border-radius:20px;padding:5px 10px}.watch-data-saver{margin:8px 0 12px}.watch-feed{display:flex;flex-direction:column;gap:12px}.watch-video-card{scroll-margin-top:58px;min-height:72vh;display:flex;flex-direction:column;justify-content:flex-start;scroll-snap-align:start}.watch-player{display:block;width:100%;max-height:72vh;aspect-ratio:9/16;object-fit:contain;background:#08080c;border-radius:14px;margin:10px 0}.watch-video-card .post-body{margin:8px 0}.watch-video-card .post-head{min-height:40px}
+    .originals-library{margin:10px 0 18px}.original-series{overflow:hidden;border:1px solid var(--line);border-radius:16px;margin:12px 0;background:#171820}.series-art{min-height:112px;padding:14px 16px;display:flex;flex-direction:column;justify-content:center;color:#fff;gap:3px}.series-art span{font-size:9px;letter-spacing:2px;font-weight:850;color:#e2dcff}.series-art b{font-size:23px;letter-spacing:1px}.series-art small{font-size:11px;color:#f0edff}.signal-art{background:linear-gradient(120deg,#17152d,#5144a1,#165b73)}.city-art{background:linear-gradient(120deg,#20253b,#9b5577,#d28a58)}.horizon-art{background:linear-gradient(120deg,#102c3d,#286e83,#6a579e)}.series-info{padding:12px 14px}.series-info p{font-size:12px;color:var(--muted);margin:5px 0 9px}.episode-status{font-size:10px;font-weight:800;color:#c7baff}.episode-list{border-top:1px solid var(--line);padding:4px 14px}.episode-list div{padding:9px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:center}.episode-list div:last-child{border-bottom:0}.episode-list b{font-size:11px}.episode-list span{font-size:10px;color:var(--muted);text-align:right}
   </style>
 </head>
 <body>
@@ -130,8 +131,27 @@
         <div class="originals-kicker">VYBROA STUDIOS PRESENTS</div>
         <div class="originals-title">VYBROA ORIGINALS</div>
         <p>Exclusive stories and series made for Vybroa.</p>
-        <span class="originals-coming">First episode coming soon</span>
+        <button class="originals-coming" type="button" onclick="toggleOriginalsLibrary()">Explore the Originals library ↓</button>
       </div>
+      <section id="originals-library" class="originals-library hidden" aria-label="Vybroa Originals library">
+        <div class="section-head"><h2>Original series</h2><span class="muted">Vybroa Studios</span></div>
+        <article class="original-series">
+          <div class="series-art signal-art"><span>VYBROA ORIGINAL</span><b>THE LAST SIGNAL</b><small>A mystery series</small></div>
+          <div class="series-info"><b>The Last Signal</b><p>A strange transmission reaches a young team, pulling them into a mystery that connects people across the city.</p><span class="episode-status">Season 1 · In development</span></div>
+          <div class="episode-list"><div><b>S1 · E1 — The Message</b><span>Episode in development</span></div><div><b>S1 · E2 — Unknown Caller</b><span>Planned episode</span></div><div><b>S1 · E3 — The Hidden Map</b><span>Planned episode</span></div></div>
+        </article>
+        <article class="original-series">
+          <div class="series-art city-art"><span>VYBROA ORIGINAL</span><b>AFTER THE BELL</b><small>A youth drama</small></div>
+          <div class="series-info"><b>After the Bell</b><p>Friends chase big dreams while handling school, family, friendship and the choices that shape their future.</p><span class="episode-status">Season 1 · Planned</span></div>
+          <div class="episode-list"><div><b>S1 · E1 — New Rules</b><span>Planned episode</span></div><div><b>S1 · E2 — The Audition</b><span>Planned episode</span></div></div>
+        </article>
+        <article class="original-series">
+          <div class="series-art horizon-art"><span>VYBROA ORIGINAL</span><b>BEYOND TOMORROW</b><small>A sci-fi adventure</small></div>
+          <div class="series-info"><b>Beyond Tomorrow</b><p>When a new invention changes everyday life, three friends discover that progress comes with unexpected consequences.</p><span class="episode-status">Season 1 · Planned</span></div>
+          <div class="episode-list"><div><b>S1 · E1 — First Light</b><span>Planned episode</span></div><div><b>S1 · E2 — The Other Side</b><span>Planned episode</span></div></div>
+        </article>
+        <div class="notice">These are Vybroa Studios development titles, not released videos. Episodes will appear here only after they are produced and uploaded by Vybroa.</div>
+      </section>
       <div class="watch-tabs"><button id="watch-tab-foryou" class="selected" onclick="setWatchTab('foryou',this)">For you</button><button id="watch-tab-following" onclick="setWatchTab('following',this)">Following</button></div>
       <div class="data-saver watch-data-saver"><div><b>Data Saver</b><div class="muted">Videos play when you tap Play. No autoplay or preloading.</div></div><label class="switch"><input id="data-saver-toggle" type="checkbox" onchange="setDataSaver(this.checked)"><span>On</span></label></div>
       <div id="watch-feed" class="watch-feed"><div class="empty">Loading creator videos…</div></div>
@@ -308,6 +328,13 @@
     document.querySelectorAll('video').forEach(video=>{video.autoplay=false;video.preload=dataSaver?'none':'metadata';if(dataSaver)video.pause();});
   }
   let watchTab='foryou';
+  function toggleOriginalsLibrary(){
+    const library=document.getElementById('originals-library');if(!library)return;
+    library.classList.toggle('hidden');
+    const button=document.querySelector('.originals-feature .originals-coming');
+    if(button)button.textContent=library.classList.contains('hidden')?'Explore the Originals library ↓':'Hide the Originals library ↑';
+    if(!library.classList.contains('hidden'))library.scrollIntoView({behavior:'smooth',block:'start'});
+  }
   function setWatchTab(tab,button){
     watchTab=tab;document.querySelectorAll('.watch-tabs button').forEach(b=>b.classList.remove('selected'));
     if(button)button.classList.add('selected');loadWatchVideos();
