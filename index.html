@@ -24,7 +24,7 @@
     .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.tile{border:1px solid var(--line);border-radius:17px;padding:14px;background:#fff;min-height:112px;text-align:left;color:var(--ink)}.emoji{font-size:24px}.tile strong{display:block;margin-top:7px}.tile small{color:var(--muted)}
     .joker{background:linear-gradient(120deg,#151a3d,#373d79);color:#fff;border-radius:18px;padding:16px;display:flex;justify-content:space-between;gap:12px;align-items:center}.joker p{margin:4px 0 0;color:#d9dcff;font-size:12px}.joker .mark{font-size:29px}
     .composer,.post,.panel,.question{border:1px solid var(--line);border-radius:17px;padding:14px;background:#fff}.composer textarea{width:100%;border:0;outline:0;resize:vertical;min-height:72px;font:inherit}.compose-row{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid var(--line);padding-top:10px}.primary{border:0;border-radius:11px;background:var(--purple);color:#fff;font-weight:800;padding:10px 15px}.primary:disabled{opacity:.55;cursor:not-allowed}
-    .post{margin-top:11px}.post-head{display:flex;align-items:center;gap:9px}.avatar{width:37px;height:37px;flex:none;border-radius:50%;display:grid;place-items:center;background:#efedff;color:#5c54cb;font-weight:850}.post-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;color:#34354b}.post-foot{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.delete{border:0;background:transparent;color:#a04c61;font-size:12px}
+    .stories{display:flex;gap:13px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}.stories::-webkit-scrollbar{display:none}.story{border:0;background:transparent;min-width:66px;padding:0;text-align:center;color:var(--ink);font-size:11px}.story-ring{width:58px;height:58px;margin:0 auto 5px;padding:3px;border-radius:50%;background:linear-gradient(135deg,#7669ed,#3686ed,#e77ab4)}.story-ring span{height:100%;width:100%;border:2px solid white;border-radius:50%;display:grid;place-items:center;background:#efedff;font-size:23px}.story.add .story-ring{background:#ececf3}.story.add .story-ring span{color:var(--purple)}.feed-intro{display:flex;align-items:center;justify-content:space-between;margin:18px 0 10px}.feed-intro h2{font-size:18px;margin:0}.quick-create{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--line);border-radius:16px;margin:14px 0;background:#fff}.quick-create .avatar{background:#f0efff}.quick-create button{flex:1;text-align:left;border:0;background:#f6f6fb;border-radius:22px;padding:11px 14px;color:var(--muted)}.watch-tabs{display:flex;gap:8px;overflow:auto;margin:10px 0 15px}.watch-tabs button{white-space:nowrap;border:1px solid var(--line);background:#fff;border-radius:20px;padding:8px 13px;font-size:12px;font-weight:700}.watch-tabs button.selected{background:var(--ink);color:#fff;border-color:var(--ink)}.video-preview{border-radius:20px;overflow:hidden;background:linear-gradient(145deg,#25204c,#655bd7 55%,#2f8ac7);color:#fff;min-height:390px;display:flex;flex-direction:column;justify-content:space-between;padding:18px;position:relative}.video-preview:before{content:"▶";position:absolute;inset:0;display:grid;place-items:center;font-size:65px;color:#ffffffb8}.video-preview>*{position:relative;z-index:1}.video-preview .video-label{font-size:11px;font-weight:800;letter-spacing:1px}.video-preview .video-copy{max-width:245px}.video-preview h3{font-size:23px;line-height:1.15;margin:0 0 7px}.video-preview p{font-size:12px;color:#eeedff;margin:0}.video-side{display:flex;gap:15px;justify-content:flex-end;font-size:12px}.post{margin-top:11px}.post-head{display:flex;align-items:center;gap:9px}.avatar{width:37px;height:37px;flex:none;border-radius:50%;display:grid;place-items:center;background:#efedff;color:#5c54cb;font-weight:850}.post-body{white-space:pre-wrap;overflow-wrap:anywhere;margin:12px 0;color:#34354b}.post-foot{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.delete{border:0;background:transparent;color:#a04c61;font-size:12px}
     .post-actions{display:flex;gap:14px;align-items:center;border-top:1px solid var(--line);padding-top:10px;margin-top:10px;flex-wrap:wrap}.action-btn{border:0;background:transparent;color:var(--muted);font-size:13px;font-weight:700;padding:4px 0}.action-btn.active{color:var(--purple)}.comment-box{margin-top:10px}.comment-item{padding:9px 0;border-top:1px solid var(--line);font-size:13px}.comment-form{display:flex;gap:7px;margin-top:9px}.comment-form input{min-width:0;flex:1;border:1px solid var(--line);border-radius:10px;padding:9px}.empty{text-align:center;padding:32px 15px;color:var(--muted)}.empty b{display:block;color:var(--ink);font-size:17px;margin:8px}.notice{background:#f7f6ff;border:1px solid #e9e6ff;border-radius:14px;padding:12px;color:#56518e;font-size:12px;margin-top:14px}
     .question{padding:16px}.answer{display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:11px;padding:11px;margin-top:8px}.answer:focus,.answer:hover{border-color:var(--purple);background:var(--pale)}
     .field{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:#fff;margin:5px 0 12px;outline-color:var(--purple)}label{display:block;font-size:13px;font-weight:700;margin-top:7px}.formrow{display:flex;gap:9px}.formrow>*{flex:1}.linkbtn{border:0;background:transparent;color:var(--purple);font-weight:750;padding:8px 0}.status{font-size:13px;color:var(--green);min-height:20px;margin:7px 0}.danger{color:#b64c5c}
@@ -41,8 +41,16 @@
   </header>
   <main>
     <section id="home" class="page active">
-      <div class="welcome"><div><div class="eyebrow">YOUR DAILY SPOT</div><h1>Good things happen here.</h1><p>Find something fun to do today.</p></div></div>
-      <div class="hero"><h2>Your next favourite moment starts here.</h2><p>Watch videos, share your ideas, play games and find your people.</p><button class="whitebtn" onclick="showPage('watch')">Explore Vybora →</button></div>
+      <div class="welcome"><div><div class="eyebrow">YOUR SOCIAL WORLD</div><h1>What's happening?</h1><p>See what your people are sharing.</p></div><button class="smallbtn" onclick="showPage('discover')">Explore</button></div>
+      <div class="stories" aria-label="Stories">
+        <button class="story add" onclick="showPage('profile')"><div class="story-ring"><span>＋</span></div>Your story</button>
+        <button class="story" onclick="showPage('watch')"><div class="story-ring"><span>🎬</span></div>Creators</button>
+        <button class="story" onclick="showPage('clubs')"><div class="story-ring"><span>⚽</span></div>Football</button>
+        <button class="story" onclick="showPage('clubs')"><div class="story-ring"><span>🎵</span></div>Music</button>
+        <button class="story" onclick="showPage('clubs')"><div class="story-ring"><span>👟</span></div>Style</button>
+        <button class="story" onclick="showPage('joker-tv')"><div class="story-ring"><span>🛍️</span></div>Joker TV</button>
+      </div>
+      <div class="quick-create"><div class="avatar">V</div><button onclick="showPage('feed')">Share something with your community…</button></div>
       <div class="section-head"><h2>Explore Vybora</h2><span class="muted">A little of everything</span></div>
       <div class="tiles">
         <button class="tile" onclick="showPage('watch')"><span class="emoji">🎬</span><strong>Watch</strong><small>Videos & creators</small></button>
@@ -52,7 +60,7 @@
       </div>
       <div class="section-head"><h2>Official partner channel</h2><span class="muted">Permanent feature</span></div>
       <div class="joker"><div><b>🛍️ Joker Market TV</b><p>Official shopping videos and product showcases.</p><button class="whitebtn" style="margin-top:11px" onclick="showPage('joker-tv')">Visit channel →</button></div><div class="mark">▶</div></div>
-      <div class="section-head"><h2>Community feed</h2><button class="linkbtn" onclick="showPage('feed')">See all</button></div>
+      <div class="feed-intro"><h2>For you</h2><button class="linkbtn" onclick="showPage('feed')">Open community →</button></div>
       <div id="home-feed"><div class="empty">Loading community posts…</div></div>
       <div class="notice">Vybora is in early build. Text posting and account access are being connected first. Video uploads, comments, rewards and payouts are not active yet.</div>
     </section>
@@ -69,9 +77,12 @@
     </section>
 
     <section id="watch" class="page">
-      <div class="section-head"><h2>Vybora Watch</h2><span class="muted">Video discovery</span></div>
-      <div class="empty">▶️<b>Your video feed is next.</b>We are preparing phone-gallery uploads, vertical swipe videos and creator profiles. Video hosting needs size limits so the app stays affordable and fast.</div>
-      <div class="notice">Everybody will be able to share content. Video publishing will be enabled after secure upload rules and moderation tools are ready.</div>
+      <div class="section-head"><h2>Watch</h2><span class="muted">Videos for you</span></div>
+      <div class="watch-tabs"><button class="selected">For you</button><button>Following</button><button>Trending</button><button>Live</button></div>
+      <div class="video-preview"><div class="video-label">VYBORA WATCH · PREVIEW</div><div class="video-copy"><h3>Your next favourite creator could be here.</h3><p>A vertical video feed is being prepared for Vybora creators.</p></div><div class="video-side"><span>♡ Like</span><span>◌ Comment</span><span>↗ Share</span></div></div>
+      <div class="notice">This is the Watch design preview. Real video playback, swipe navigation, uploads and creator recommendations will be connected after video storage and safety controls are ready.</div>
+      <div class="section-head"><h2>Creator videos</h2><span class="muted">Coming soon</span></div>
+      <div class="empty">🎥<b>Videos are coming to Vybora.</b>We will support short vertical clips and longer creator videos.</div>
     </section>
 
     <section id="joker-tv" class="page">
